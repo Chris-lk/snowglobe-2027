@@ -39,17 +39,19 @@ window.townProgress=(function(){
  }
 })();
 </script>
+<nav>
+<button id="audio" aria-label="播放音乐" title="音乐"><svg viewBox="0 0 24 24"><path d="M8 17V6L19 3V15M8 9L19 6"/><ellipse cx="5" cy="18" rx="3" ry="2.3"/><ellipse cx="16" cy="16" rx="3" ry="2.3"/><path class="mute" d="M3 3L21 21"/></svg></button>
+<button id="help">玩法</button>
+</nav>
 <script src="sky.js?v=lantern10"></script>
 <script src="opening.js?v=lantern10"></script>
+<script src="music.js?v=lantern10"></script>
 <script src="zodiac.js"></script>
 <script>opening.art.src='blessings.webp'</script>
 <!--CARD-->
 <script>if(window.pendingCard27)window.pendingCard27()</script>
 <canvas id="world" role="img" aria-label="拖动查看全镇，点水晶球进入小镇。"></canvas>
-<nav>
-<button id="audio" aria-label="播放音乐" title="音乐"><svg viewBox="0 0 24 24"><path d="M8 17V6L19 3V15M8 9L19 6"/><ellipse cx="5" cy="18" rx="3" ry="2.3"/><ellipse cx="16" cy="16" rx="3" ry="2.3"/><path class="mute" d="M3 3L21 21"/></svg></button>
-<button id="help">玩法</button>
-</nav>
+
 <div id="cameraBar">
 
 <button id="reset" hidden>返回水晶球</button>
@@ -129,7 +131,7 @@ window.townProgress=(function(){
 </dialog>
 <button id="filmWish" hidden>给长往留言</button>
 <div id="direction" role="status" hidden></div>
-<script src="music.js?v=lantern10"></script>
+
 
 <script>
 window.addEventListener('error',function(e){

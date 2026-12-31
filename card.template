@@ -46,7 +46,7 @@
  buttons[0].onclick=function(){light(240,330);light(410,400)};
  buttons[1].onclick=next;
  buttons[2].onclick=function(){
-   if(document.body.classList.contains('pending27')&&window.musicWanted){document.getElementById('audio').click();return}
+   if(window.musicWanted){document.getElementById('audio').click();return}
    if(song.paused)play();else song.pause()
  };
  canvas.onclick=function(e){
@@ -97,8 +97,8 @@
    song=document.getElementById('song');
    if(song&&!song.dataset.cardBound){
      song.dataset.cardBound=1;
-     function status(){buttons[2].textContent=song.paused?'听音乐':'暂停音乐'}
-     song.addEventListener('play',status);song.addEventListener('pause',status);status()
+     function status(){buttons[2].textContent=song.paused?'听音乐':song.readyState<3?'音乐加载中':'暂停音乐'}
+     song.addEventListener('playing',status);song.addEventListener('waiting',status);song.addEventListener('play',status);song.addEventListener('pause',status);status()
    }
    animate();light(360,376)
  };

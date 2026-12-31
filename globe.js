@@ -439,15 +439,18 @@ $('#comfort').onclick=()=>{
  comfortable=!comfortable;showComfort();
  try{localStorage.setItem('comfort27',comfortable?'1':'0')}catch{}
 };
-let qualityDrop=0,sampleFrames=0,sampleTime=0;
+let qualityDrop=0,sampleFrames=0,sampleTime=0,smoothWindows=0;
 function loop(now){
  if(document.body.classList.contains("lite"))return;
  if(opening.active||studio.open||document.hidden){requestAnimationFrame(loop);return}
  if(compactGPU&&stamp&&now>stamp&&now-stamp<1000){
    sampleTime+=now-stamp;
    if(++sampleFrames>=30){
+     // Drop quickly on slow devices, but require sustained headroom to
+     // avoid resizing the WebGL buffer back and forth around the cutoff.
+     smoothWindows=sampleTime<640?smoothWindows+1:0;
      if(sampleTime>1100)qualityDrop=min(2,qualityDrop+1);
-     if(sampleTime<640)qualityDrop=max(0,qualityDrop-1);
+     if(smoothWindows>=4){qualityDrop=max(0,qualityDrop-1);smoothWindows=0}
      sampleTime=sampleFrames=0
    }
  }

@@ -24,14 +24,14 @@ function makeTown(T) {
  let state=37571;function rnd(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
  const red=0xb51008,dark=0x480d09,wood=0x83270f,roof=0x152534,gold=0xf3ae41,ice=0xe5f7ff,cream=0xffe9bc,coal=0x1b0d0b;
  const matte=new T.MeshLambertMaterial({side:T.DoubleSide}),shine=new T.MeshBasicMaterial({side:T.DoubleSide});
- const boxGeo=new T.BoxGeometry(),roundGeo=new T.SphereGeometry(1,12,9),beadGeo=new T.SphereGeometry(1,7,5),tubeGeo=new T.CylinderGeometry(1,1,1,12),coneGeo=new T.CylinderGeometry(.01,1,1,14);
+ const boxGeo=new T.BoxGeometry(),roundGeo=new T.SphereGeometry(1,compactGPU?9:12,compactGPU?6:9),beadGeo=new T.SphereGeometry(1,compactGPU?6:7,compactGPU?4:5),tubeGeo=new T.CylinderGeometry(1,1,1,12),thinGeo=new T.CylinderGeometry(1,1,1,6),coneGeo=new T.CylinderGeometry(.01,1,1,14);
  function group(parent,x=0,y=0,z=0,ry=0){let n=new T.Group();parent.add(n);n.position.set(x,y,z);n.rotation.y=ry;return n}
  function part(p,geo,color,x,y,z,a,b,d,bright=false){
    let n=new T.Mesh(geo,bright?shine:matte);p.add(n);n.position.set(x,y,z);n.scale.set(a,b,d);n.userData.paint=color;return n
  }
  const box=(p,col,x,y,z,a,b,d,l)=>part(p,boxGeo,col,x,y,z,a,b,d,l);
  const orb=(p,col,x,y,z,a,b=a,d=a,l)=>part(p,a<.12?beadGeo:roundGeo,col,x,y,z,a,b,d,l);
- const cyl=(p,col,x,y,z,a,b,l)=>part(p,tubeGeo,col,x,y,z,a,b,a,l);
+ const cyl=(p,col,x,y,z,a,b,l)=>part(p,compactGPU&&a<.095?thinGeo:tubeGeo,col,x,y,z,a,b,a,l);
  function beam(p,col,u,v,r,lit=false){
    let a=new T.Vector3(...u),b=new T.Vector3(...v),mid=a.clone().lerp(b,.5);
    let n=cyl(p,col,...mid.toArray(),r,a.distanceTo(b),lit);
@@ -45,16 +45,29 @@ function makeTown(T) {
    root.traverse(o=>{
      if(!o.isMesh)return;
      const xyz=o.matrixWorld.elements;
-     const sector=partition?Math.floor(xyz[12]/10)+','+Math.floor(xyz[14]/10):'';
+     const tile=compactGPU?7:10;
+     const sector=partition?Math.floor(xyz[12]/tile)+','+Math.floor(xyz[14]/tile):'';
      const key=o.geometry.uuid+o.material.uuid+sector;
      if(!buckets.has(key))buckets.set(key,[]);
      buckets.get(key).push(o)
    });
    root.clear();
    buckets.forEach(list=>{
-     let n=new T.InstancedMesh(list[0].geometry,list[0].material,list.length);
-     list.forEach((o,i)=>{n.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));n.setColorAt(i,new T.Color(o.userData.paint))});n.frustumCulled=false;root.add(n);
-     if(partition){const bounds=new T.Box3();list.forEach(m=>{if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bounds.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))});n.receiveShadow=true;blocks.push([n,bounds])}
+     // Three r128 checks geometry bounds, so each rigid batch needs its own
+     // local volume. Keep the vertex/index buffers shared between batches.
+     const base=list[0].geometry,geo=new T.BufferGeometry();
+     geo.index=base.index;geo.attributes=base.attributes;
+     if(!base.boundingBox)base.computeBoundingBox();
+     const bounds=new T.Box3(),box=new T.Box3(),matrix=new T.Matrix4(),paint=new T.Color();
+     const n=new T.InstancedMesh(geo,list[0].material,list.length);
+     list.forEach((o,i)=>{
+       matrix.multiplyMatrices(inv,o.matrixWorld);
+       n.setMatrixAt(i,matrix);n.setColorAt(i,paint.set(o.userData.paint));
+       bounds.union(box.copy(base.boundingBox).applyMatrix4(matrix))
+     });
+     geo.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
+     n.frustumCulled=!partition;n.matrixAutoUpdate=false;root.add(n);
+     if(partition){n.receiveShadow=true;blocks.push([n,bounds.applyMatrix4(root.matrixWorld)])}
    })
  }
  const details=group(town),markers=[],lanterns=[],glows=[],scenery=[];
@@ -83,7 +96,7 @@ function makeTown(T) {
  }
  // Single curved roof profile reused at every scale, with upturned corners.
  function roofPanel(){
-   const v=[],ids=[],n=14;
+   const v=[],ids=[],n=compactGPU?9:14;
    for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){
      let u=i/n,f=j/n*2-1,x=f*(.12+u*.88);
      v.push(x,(1-u)**1.62+.35*u**2*f**4,u);

@@ -5,7 +5,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 canvas:active{cursor:grabbing}
 button{cursor:pointer;color:inherit;font:inherit;background:none;padding:0;border:0;touch-action:manipulation}
 button:focus-visible{outline:2px solid #ffe5b9}
-nav{display:flex;align-items:center;justify-content:space-between;position:fixed;top:max(env(safe-area-inset-top),12px);left:4%;right:4%;pointer-events:none}
+nav{z-index:1;display:flex;align-items:center;justify-content:space-between;position:fixed;top:max(env(safe-area-inset-top),12px);left:4%;right:4%;pointer-events:none}
 nav button{display:grid;place-items:center;border-radius:30px;background:#550a0985;border:1px solid #ffdd9977;height:39px;padding:0 15px;letter-spacing:.12em;font-size:15px;pointer-events:auto;backdrop-filter:blur(9px)}
 #audio{width:39px;padding:0}
 svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;width:21px;height:21px}
@@ -169,6 +169,7 @@ dialog p{font-size:14px;line-height:1.6}
 
 #raw,#another,#studio .gilt{font-size:14px;padding:10px 9px;margin:7px 2px 0}#another:disabled{display:none}#paper small{margin-bottom:3px}
 
+#audio.waiting{letter-spacing:0}
 .opening #audio.waiting{display:flex;align-items:center;gap:5px;width:auto;padding:0 12px}
 .opening #audio.waiting::after{content:attr(data-note);font-size:12px;white-space:nowrap;color:#ffe4b4}
 
@@ -182,7 +183,7 @@ dialog p{font-size:14px;line-height:1.6}
 
 @media(max-aspect-ratio:4/5){
  body:not(.opening) #audio.waiting{display:flex;align-items:center;width:auto;gap:4px;padding:0 9px}
- body:not(.opening) #audio.waiting::after{content:"开音乐";font-size:12px;letter-spacing:0}
+ body:not(.opening) #audio.waiting::after{content:attr(data-note);font-size:12px;letter-spacing:0}
 }
 
 @media(max-width:690px) and (min-height:531px){

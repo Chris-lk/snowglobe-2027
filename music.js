@@ -1,37 +1,67 @@
 (()=>{
  const audio=document.querySelector('#song'),button=document.querySelector('#audio');
- let wanted=true,attempt=0;
- try{wanted=localStorage.getItem('town27-muted')!=='1'}catch{}
+ let wanted=true,attempt=0,timer,playing=false,retries=0;
  window.musicWanted=()=>wanted;
  audio.volume=.42;
- function paint(){
-   button.classList.toggle('playing',!audio.paused);
-   button.ariaLabel=button.title=audio.paused?'播放音乐':'暂停音乐';
-   if(!audio.paused||!wanted)button.classList.remove('waiting')
+ function paint(note=''){
+   button.classList.toggle('playing',playing);
+   button.classList.toggle('waiting',!!note);
+   button.dataset.note=note;
+   button.ariaLabel=button.title=playing?'暂停音乐':note||'播放音乐'
  }
- async function play(e){
-   if(document.body.classList.contains("lite")||!wanted||document.hidden||e?.target?.closest?.('#audio,#card27 .controls button:last-child')||!audio.paused)return;
+ function stop(){
+   ++attempt;clearTimeout(timer);playing=false;audio.pause();paint()
+ }
+ function stalled(){
+   if(!wanted||document.hidden||playing)return;
+   if(retries++<1){audio.load();play()}
+   else{stop();paint('重试音乐')}
+ }
+ function buffering(){
+   if(!wanted||document.hidden)return;
+   playing=false;paint('加载中');
+   clearTimeout(timer);timer=setTimeout(stalled,8000)
+ }
+ async function play(){
+   if(!wanted||document.hidden||playing)return;
    const id=++attempt;
+   if(audio.error)audio.load();
+   buffering();
    try{await audio.play()}catch(err){
-     if(id!==attempt||!wanted||!audio.paused||document.hidden)return;
-     button.dataset.note=err.name==='NotAllowedError'?'轻触开启音乐':'点此重试音乐';
-     button.classList.add('waiting')
+     if(id!==attempt||!wanted||document.hidden||playing)return;
+     clearTimeout(timer);
+     if(err.name==='NotAllowedError')paint('开音乐');
+     else{paint('重试音乐');timer=setTimeout(stalled,1200)}
    }
-   paint()
  }
- for(const event of ['play','pause','playing'])audio.addEventListener(event,paint);
- for(const event of ['pointerdown','pointerup','touchend','click','keydown','WeixinJSBridgeReady'])document.addEventListener(event,play,true);
- button.onclick=()=>{
-   wanted=audio.paused;
-   try{localStorage.setItem('town27-muted',wanted?'0':'1')}catch{}
-   if(wanted){if(audio.error)audio.load();play()}
-   else{attempt++;audio.autoplay=false;audio.pause()}
-   paint()
+ audio.addEventListener('playing',()=>{
+   if(!wanted||document.hidden){stop();return}
+   clearTimeout(timer);playing=true;retries=0;paint()
+ });
+ audio.addEventListener('waiting',()=>{if(!audio.paused)buffering()});
+ audio.addEventListener('pause',()=>{if(audio.paused){playing=false;paint(wanted?'开音乐':'')}});
+ audio.addEventListener('error',()=>{
+   if(!wanted||document.hidden)return;
+   playing=false;paint('重试音乐');clearTimeout(timer);timer=setTimeout(stalled,1200)
+ });
+ function unlock(e){
+   if(!wanted||playing||retries>1||e.target?.closest?.('#audio,#card27 .controls button:last-child'))return;
+   if(audio.paused||e.type==='WeixinJSBridgeReady')play()
+ }
+ for(const event of ['pointerdown','pointerup','touchend','click','keydown','WeixinJSBridgeReady'])document.addEventListener(event,unlock,true);
+ // A slow stream can start between touch-down and click.
+ let pressedPlaying;
+ button.onpointerdown=()=>{pressedPlaying=playing};
+ button.onpointercancel=()=>{pressedPlaying=undefined};
+ button.onclick=e=>{
+   wanted=!(e.detail?(pressedPlaying??playing):playing);
+   pressedPlaying=undefined;retries=0;
+   if(wanted)play();else stop()
  };
  document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){attempt++;audio.pause();document.querySelector('#baa').pause()}
+   if(document.hidden){stop();document.querySelector('#baa').pause()}
    else play()
  });
- window.addEventListener('pageshow',()=>play());
+ window.addEventListener('pageshow',e=>{if(e.persisted){wanted=true;retries=0;play()}});
  paint();play()
 })();
