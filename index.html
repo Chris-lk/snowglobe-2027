@@ -12,18 +12,18 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="world" role="img" aria-label="瑞雪迎新，2027 新年快乐。拖动欣赏雪桥、灯街和湖心亭，点小羊、天空和灯笼互动。"></canvas>
+<canvas id="world" role="img" aria-label="瑞雪迎新，2027 新年快乐。拖动 360° 欣赏六处小景，点小羊、天空和灯笼互动。"></canvas>
 <nav>
 <button id="audio" aria-label="播放音乐" title="音乐"><svg viewBox="0 0 24 24"><path d="M8 17V6L19 3V15M8 9L19 6"/><ellipse cx="5" cy="18" rx="3" ry="2.3"/><ellipse cx="16" cy="16" rx="3" ry="2.3"/><path class="mute" d="M3 3L21 21"/></svg></button>
 <button id="help">玩法</button>
 </nav>
-<div id="guide"><div id="dots" aria-label="选择小镇风景"><button aria-label="雪桥"></button><button aria-label="灯街"></button><button aria-label="湖心亭"></button></div>
+<div id="guide"><div id="dots" aria-label="选择小镇风景"><button aria-label="雪桥"></button><button aria-label="灯街"></button><button aria-label="湖心亭"></button><button aria-label="年货摊"></button><button aria-label="雪人松林"></button><button aria-label="祈福树"></button></div>
 <button id="hint" aria-label="查看玩法">左右滑动，转动水晶球</button>
 </div>
 <dialog aria-labelledby="how">
 <button id="close" aria-label="关闭">×</button>
 <h2 id="how">水晶球玩法</h2>
-<p>左右滑动换风景，双指缩放看细节</p>
+<p>拖动可转一整圈，双指缩放看细节</p>
 <div id="moves">
 <button data-do="lights">点红灯笼<span>点亮整条街</span></button>
 <button data-do="fire">点夜空<span>长按放大烟花</span></button>
@@ -35,5 +35,6 @@
 </dialog>
 <audio id="song" src="song.mp3" loop preload="none"></audio>
 <script src="three.js"></script>
-<script src="globe.js"></script>
+<script src="island.js"></script>
+<script src="globe.js?v=360"></script>
 </body></html>
