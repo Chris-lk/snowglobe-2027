@@ -6,7 +6,9 @@
  function paint(note=''){
    button.classList.toggle('playing',playing);
    button.classList.toggle('waiting',!!note);
-   button.dataset.note=blocked&&document.body.classList.contains('opening')?'轻触画面开启音乐':note;
+   button.classList.toggle('prompt',note==='开音乐'||note==='重试音乐');
+   if(note==='开音乐')note='点这里开启音乐';
+   button.dataset.note=note;
    button.ariaLabel=button.title=playing?'暂停音乐':note||'播放音乐'
  }
  function stop(){

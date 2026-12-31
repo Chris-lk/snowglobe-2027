@@ -169,9 +169,15 @@ dialog p{font-size:14px;line-height:1.6}
 
 #raw,#another,#studio .gilt{font-size:14px;padding:10px 9px;margin:7px 2px 0}#another:disabled{display:none}#paper small{margin-bottom:3px}
 
-#audio.waiting{letter-spacing:0}
-.opening #audio.waiting{display:flex;align-items:center;gap:5px;width:auto;padding:0 12px}
-.opening #audio.waiting::after{content:attr(data-note);font-size:12px;white-space:nowrap;color:#ffe4b4}
+#audio.waiting{display:flex;align-items:center;gap:6px;width:auto;padding:0 13px;letter-spacing:0}
+#audio.waiting::after{content:attr(data-note);font:14px/1.2 system-ui,sans-serif;white-space:nowrap}
+#audio.prompt{background:linear-gradient(145deg,#fff4c7,#ffcd70);border-color:#fff2bc;color:#77190c;box-shadow:0 2px 10px #4a080966}
+#audio.prompt::after{font-weight:700}
+#audio.prompt .mute{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #audio.prompt{animation:musicGlow 1.8s ease-out 3}
+ @keyframes musicGlow{from{box-shadow:0 0 0 0 #ffe493aa}to{box-shadow:0 0 0 9px #ffe49300}}
+}
 
 #places{grid-template-columns:32px 1fr 1.32fr repeat(3,1fr) 32px}#places button{padding:0;font-size:clamp(12px,3.55vw,15px)}
 
@@ -181,10 +187,8 @@ dialog p{font-size:14px;line-height:1.6}
 @media(max-width:370px){#perspective button{padding:0 6px}#pad{left:3vw;width:98px;height:98px}}
 @media(max-height:530px){#perspective button{font-size:12px;padding:0 6px}#walkUI #perspective{right:1vw}}
 
-@media(max-aspect-ratio:4/5){
- body:not(.opening) #audio.waiting{display:flex;align-items:center;width:auto;gap:4px;padding:0 9px}
- body:not(.opening) #audio.waiting::after{content:attr(data-note);font-size:12px;letter-spacing:0}
-}
+body:has(#reset:not([hidden])) #audio.waiting{width:39px;padding:0;justify-content:center}
+body:has(#reset:not([hidden])) #audio.waiting::after{display:none}
 
 @media(max-width:690px) and (min-height:531px){
  #walkUI:has(#lift:not([hidden])) #perspective{bottom:max(60px,calc(env(safe-area-inset-bottom) + 36px))}
