@@ -225,39 +225,63 @@ function makeTown(T) {
    if(j%4===0)lantern(wishes,x,y-.12,z+.24,.63)
  }
  
- const sheep=group(town,-.72,0,3.95,-.52);
- const body=group(sheep),head=group(sheep,0,1.08,.36),tail=group(sheep,0,.8,-.51);
- for(let d of [-1,1])for(let k of [-1,1]){
-   cyl(body,0xfcd9a7,d*.19,.247,k*.265,.107,.34);
-   orb(body,0x512214,d*.19,.121,k*.265,.111,.111,.12)
+ const sheep=group(town,-.72,0,3.95);
+ const body=group(sheep),head=group(sheep,0,1.105,.32),tail=group(sheep,0,.75,-.48);
+ const fluff=0xfff8e9,apricot=0xffd8aa;
+ const smooth=new T.SphereGeometry(1,24,16);
+ const plush=(g,col,x,y,z,a,b=a,d=a,l=false)=>part(g,smooth,col,x,y,z,a,b,d,l);
+ for(let k of [-1,1])for(let j of [-1,1]){
+   cyl(body,apricot,k*.216,.223,j*.254,.098,.256);
+   plush(body,0x60301d,k*.216,.095,j*.254,.114,.089,.12)
  }
- orb(body,cream,0,.666,0,.414,.419,.566);
- for(let j=0;j<148;j++){
-   let a=j*2.4,v=j/74-1,r=Math.sqrt(1-v*v);
-   orb(body,j%4?0xfff1d9:0xffe6c0,.365*r*sin(a),.675+v*.34,.494*r*cos(a),.094+rnd()*.048)
+ plush(body,fluff,0,.602,0,.456,.416,.536);
+ for(let j=0;j<35;j++){
+   let a=j*2.4,v=j/19-.84,r=Math.sqrt(1-v*v);
+   plush(body,fluff,.329*r*sin(a),.605+v*.286,.384*r*cos(a),.175)
  }
- orb(tail,cream,0,0,-.055,.145);
- cyl(body,red,0,.942,.32,.403,.166);
- box(body,red,.19,.743,.65,.14,.45,.074).rotation.z=.23;
- orb(head,0xffd399,0,.071,.09,.394,.367,.376);
- orb(head,0xffddb0,0,-.036,.342,.226,.164,.185);
- for(let k of [-1,1]){
-   let ear=orb(head,cream,k*.426,.105,.048,.21,.12,.111);ear.rotation.z=.45*k;
-   orb(head,0xff9d78,k*.452,.111,.111,.141,.071,.069).rotation.z=k*.45
+ plush(tail,fluff,0,0,-.069,.151);
+ // A wide knitted collar with a little bell below the chin.
+ plush(body,0xda100e,0,.822,.358,.51,.166,.469);
+ for(let k=0;k<2;k++){
+   let end=group(body,.31-k*.124,.807,.689);end.rotation.z=.31-k*.29;
+   plush(end,0xe7190b,0,-.172,0,.102,.228-k*.036,.064);
+   plush(end,0xffbe42,0,-.299+k*.04,.005,.087,.022,.061,true)
  }
- for(let j=0;j<36;j++){
-   let a=j*2.4,u=rnd()*.305,r=Math.sqrt(1-(u/.31)**2);
-   orb(head,0xffedcf,.328*r*sin(a),.251+u*.65,.066+.29*r*cos(a),.107)
+ plush(body,0xffac22,0,.697,.814,.088);plush(body,0xffec8c,-.028,.734,.884,.022,.022,.012,true);
+ plush(head,fluff,0,.1,0,.549,.493,.446);
+ for(let j=0;j<12;j++){
+   let a=tau*j/12;
+   plush(head,fluff,.429*sin(a),.103+.38*cos(a),.03,.158)
  }
- orb(head,coal,0,.018,.52,.063,.039,.024);
- for(let k of [-1,1])beam(head,0x642818,[0,-.004,.524],[k*.044,-.047,.511],.009);
+ plush(head,apricot,0,.04,.218,.439,.362,.306);
+ for(let j=-2;j<=2;j++){
+   let u=.32-.031*j*j;
+   plush(head,fluff,.151*j,u+.046,.329-.032*j*j,.132,.139,.139)
+ }
  const eyes=[];
  for(let k of [-1,1]){
-   const eye=group(head,.176*k,.114,.409);
-   orb(eye,0x20100e,0,0,0,.048,.061,.044);orb(eye,0xffffff,-.014,.021,.039,.014,.014,.014,true);
-   eyes.push(eye)
+   plush(head,fluff,k*.537,-.002,.053,.203,.106,.111).rotation.z=-.39*k;
+   plush(head,0xff9b85,k*.565,-.016,.126,.126,.062,.06).rotation.z=-.39*k;
+   const horn=group(head,.456*k,.252,.106);
+   for(let i=0;i<20;i++){
+     const a=i*.295,r=.166-i*.006;
+     plush(horn,i%4?0xe29337:0xffb84e,k*sin(a)*r,cos(a)*r,.005*i,.082-i*.0019)
+   }
+   batch(horn);
+   const eye=group(head,k*.174,.054,.493);
+   plush(eye,0x341b1a,0,0,0,.056,.074,.036);
+   plush(eye,0xffffff,-.015,.03,.032,.018,.018,.011,true);
+   plush(eye,0xffdf9b,.019,-.023,.032,.008,.008,.006,true);
+   batch(eye);eyes.push(eye);
+   plush(head,0xff8f7a,k*.271,-.025,.453,.072,.038,.019).rotation.y=.49*k;
+   for(let i=0;i<5;i++){
+     const smile=j=>[k*j*.013,-.063-.021*sin(j*PI/5),.514-j*.001];
+     beam(head,0x682b20,smile(i),smile(i+1),.008)
+   }
  }
- shadow(land,-.72,3.96,1.99,1.51,.06);markers.push([sheep,new T.Vector3(0,.84,0),'pet',.89]);
+ plush(head,0x692e20,0,-.033,.525,.039,.026,.022);
+ beam(head,0x682b20,[0,-.037,.526],[0,-.064,.515],.008);
+ shadow(land,-.72,3.96,1.99,1.51,.06);markers.push([sheep,new T.Vector3(0,.94,.23),'pet',.83]);
  const rigid=group(town);
  scene.updateMatrixWorld(true);
  // Detach moving lights before combining the static mesh batches.
@@ -270,23 +294,39 @@ function makeTown(T) {
  lanterns.forEach(n=>{
    let f=group(n);n.children.filter(o=>o.isMesh).forEach(o=>f.attach(o));batch(f)
  });
- const stars=[];
- for(let i=0;i<370;i++){
-   let a=i*tau/370;
-   stars.push([432*cos(a),44*sin(a),rnd()*20])
- }
+ // Distant scenery is only visible when looking out from street level.
+ const outskirts=buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow});
+ const mist=new T.FogExp2(0x29466a,.036);
+ const orbitRadius=Math.hypot(8.7-1.72,17.4);
  const q=new T.Vector3();
  let resolution=0;
- function render(ctx,time,angle,zoom,lamp,pet,size,hits){
-   const newSize=Math.min(1090,Math.max(520,Math.round(size/32)*32));
-   if(newSize!==resolution){resolution=newSize;renderer.setSize(resolution,resolution,false)}
-   town.rotation.y=-angle;
-   camera.zoom=zoom*1.106;camera.updateProjectionMatrix();
+ function render(ctx,time,angle,zoom,lamp,pet,size,hits,elevation,walk){
+   const newSize=Math.min(walk?1680:1090,Math.max(520,Math.round(size/32)*32));
+   const aspect=walk?walk.w/walk.h:1;
+   const rw=Math.round(newSize*Math.min(1,aspect)),rh=Math.round(newSize/Math.max(1,aspect));
+   if(resolution!==rw*10000+rh){resolution=rw*10000+rh;renderer.setSize(rw,rh,false)}
+   camera.aspect=aspect;camera.near=.035;
+   outskirts.world.visible=!!walk;scene.fog=walk?mist:null;
+   if(walk)outskirts.animate(time,walk.friend,time-walk.greetAt,lamp,camera);
+   if(walk){
+     town.rotation.y=0;
+     camera.fov=aspect<1?80:60;camera.zoom=walk.magnification;
+     camera.position.copy(walk.pos);
+     camera.rotation.set(walk.pitch,walk.yaw,0,'YXZ')
+   }else{
+     // Orbit the lens about the same model, including low-angle and overhead views.
+     town.rotation.y=-angle;
+     camera.fov=37;camera.zoom=1.106;
+     const radius=orbitRadius/zoom;
+     camera.position.set(0,1.72+radius*Math.sin(elevation),radius*Math.cos(elevation));
+     camera.lookAt(0,1.72,0)
+   }
+   camera.updateProjectionMatrix();
    mats.forEach(([o,v],j)=>o.scale.x=v*(.6+.49*sin(time*3+j*163)));
    sheep.position.y=pet>=0&&pet<1.4?Math.abs(sin(pet*PI*1.47))*(1-pet/1.4)*1.04:0;
-   sheep.rotation.y=-.46+.54*sin(time*.61)+.28*Math.max(0,1-pet/2);
+   sheep.rotation.y=.14+.23*sin(time*.87)+.32*sin(pet*9)*Math.max(0,1-pet/1.4);
    head.rotation.z=.08*sin(time*1.5)+.26*Math.max(0,1-pet/2);
-   head.rotation.x=.08*sin(time*2.4)-.15;
+   head.rotation.x=.045*sin(time*2.4)-.21;
    tail.rotation.y=.64*sin(time*7);
    eyes.forEach(o=>o.scale.y=Math.min(1,.09+Math.abs(time%3.5-1.4)*10));
    lanterns.forEach((o,i)=>o.rotation.z=.07*sin(time*1.7+i));
@@ -295,17 +335,22 @@ function makeTown(T) {
    });
    warm.intensity=.55+Math.max(0,Math.min(1,lamp*1.6,(7-lamp)*.5))*.87;
    renderer.render(scene,camera);
-   ctx.drawImage(renderer.domElement,-473,-473,946,946);
+   if(walk)ctx.drawImage(renderer.domElement,0,0,walk.w,walk.h);
+   else ctx.drawImage(renderer.domElement,-473,-473,946,946);
    const order=[];
    markers.forEach(([o,p,kind,r])=>{
+     if((kind.startsWith('friend')||kind==='streetLamp')&&!walk)return;
      q.copy(p).applyMatrix4(o.matrixWorld);
-     if(q.z<-.63)return;
+     if(!walk&&q.z<-.63&&elevation<.85)return;
      let distance=camera.position.distanceTo(q);
+     if(walk&&distance>(kind==='lights'||kind==='streetLamp'?5:9))return;
      q.project(camera);
-     order.push([q.x*473/zoom,-q.y*473/zoom,Math.max(43,r*1470/distance),kind,distance])
+     if(q.z>1||q.z< -1)return;
+     if(walk)order.push([(q.x+1)*walk.w/2,(1-q.y)*walk.h/2,Math.max(24,Math.min(kind==='streetLamp'?43:108,r*walk.h*camera.projectionMatrix.elements[5]/(2*distance))),kind==='streetLamp'?'lights':kind,distance]);
+     else order.push([q.x*473,-q.y*473,Math.max(43,r*1470/distance),kind,distance])
    });
    hits.push(...order.sort((a,b)=>b[4]-a[4]))
  }
- return {render,scene,camera,town}
+ return {render,scene,camera,town,walls:outskirts.walls}
 }
 

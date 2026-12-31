@@ -10,10 +10,10 @@ nav button{display:grid;place-items:center;border-radius:30px;background:#550a09
 #audio{width:39px;padding:0}
 svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;width:21px;height:21px}
 .playing .mute{display:none}
-#guide{position:fixed;width:100%;text-align:center;transform:translateY(-50%);pointer-events:none}
+#guide{position:fixed;width:100%;text-align:center;pointer-events:none}
 #guide button{pointer-events:auto}
 #dots{display:flex;justify-content:center}
-#dots button{width:38px;height:28px;display:grid;place-items:center}
+#dots button{width:38px;height:22px;display:grid;place-items:center}
 #dots button:before{content:"";background:#ffdc9b77;width:6px;height:6px;transform:rotate(45deg);transition:.3s}
 #dots button.active:before{background:#ffdf91;width:10px;height:10px;box-shadow:0 0 12px #ffbe43}
 #hint{padding:5px 9px;font-size:clamp(15px,2.2vmin,20px);letter-spacing:.15em;color:#ffe2af;text-shadow:0 1px 6px #340000}
@@ -27,4 +27,38 @@ dialog p{font-size:14px;line-height:1.6}
 #moves button:hover{background:#ffd66c17}
 #moves span{font-size:14px;color:#ffefd8}
 @media(max-height:530px){#dots button{height:18px}#hint{font-size:13px;padding:1px}nav button{height:35px}}
+[hidden]{display:none!important}
+#cameraBar{position:fixed;left:50%;transform:translateX(-50%);top:max(env(safe-area-inset-top),12px);display:flex;gap:8px;white-space:nowrap}
+#cameraBar button,#lift button{border-radius:26px;border:1px solid #fedb9777;padding:0 15px;height:39px;background:#580e0ac9;backdrop-filter:blur(10px);font-size:15px;letter-spacing:.08em}
+#enter:before{content:"✦";padding-right:7px}
+#walkUI{position:fixed;inset:0;pointer-events:none}
+#pad,#lift{pointer-events:auto;position:absolute;bottom:max(58px,calc(env(safe-area-inset-bottom) + 28px));touch-action:none}
+#pad{left:6vw;width:114px;height:114px;border-radius:50%;border:1px solid #ffe8b9a8;background:#1409186b;box-shadow:inset 0 0 24px #371c21ae;display:grid;place-items:center}
+#pad:before,#pad:after{content:"";width:90px;height:1px;background:#ffde9766;position:absolute}
+#pad:after{transform:rotate(90deg)}
+#pad span{width:47px;height:47px;background:radial-gradient(circle at 40% 35%,#fff4ce,#dfa35b);border:3px solid #ffedc2;border-radius:50%;box-shadow:0 3px 12px #35070098;z-index:1}
+#lift{right:6vw;display:grid;gap:10px}
+#lift button{height:50px;width:50px;padding:0;touch-action:none;font-size:17px}
+#lift button:active{background:#a24813}
+#caption{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:14px system-ui;padding:6px 14px;border-radius:24px;background:#170e17b8;color:#ffedcf}
+@media(max-width:400px){#cameraBar button{padding:0 9px;font-size:14px}}
+@media(max-width:355px){#reset:not([hidden]){position:absolute;left:50%;transform:translateX(-50%);top:42px}}
+@media(min-aspect-ratio:4/5){#cameraBar{left:calc(4% + 52px);transform:none}}
+#actions,#travel{margin:auto;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#actions{width:min(95%,394px);margin-top:4px}
+#actions button{display:grid;justify-items:center;gap:4px;flex:1;font-size:14px;letter-spacing:.1em;color:#ffe6b2;min-height:48px;padding:2px 0;text-shadow:0 1px 4px #360000}
+#actions button:hover,#actions button:active{color:#fff;filter:drop-shadow(0 0 5px #ffbd59)}
+#actions svg{width:24px;height:24px;stroke-width:1.5}
+#travel,#greet{position:absolute;left:50%;transform:translateX(-50%);border-radius:30px;white-space:nowrap;backdrop-filter:blur(10px);background:#260e16aa;border:1px solid #fff1c24a}
+#travel{top:calc(max(env(safe-area-inset-top),12px) + 51px);padding:3px}
+#travel button{height:35px;min-width:58px;padding:0 11px;border-radius:22px;font-size:14px}
+#travel .here{background:#9f2719;color:#fff1ca}
+#greet{pointer-events:auto;bottom:max(76px,calc(env(safe-area-inset-bottom) + 54px));padding:11px 15px;font-size:15px;background:#751408df}
+#caption{max-width:93%;white-space:normal;width:max-content}
+@media(max-width:600px){#greet{bottom:max(184px,calc(env(safe-area-inset-bottom) + 162px))}}
+@media(max-height:530px){#actions{margin-top:0}#actions button{display:flex;justify-content:center;align-items:center;min-height:34px}#actions svg{height:18px;width:18px}}
+@media(max-width:355px){#cameraBar button{font-size:13px;padding:0 6px}#reset:not([hidden]){position:static;transform:none}#enter:before{display:none}#hint{font-size:13px;letter-spacing:.05em}}
+#caption.wish{bottom:max(83px,calc(env(safe-area-inset-bottom) + 60px));color:#ffefbf;background:linear-gradient(110deg,#790e0ceb,#a1250ef5);border:1px solid #efd18e;padding:11px 19px;font-size:16px;letter-spacing:.04em}
+@media(max-width:690px){#caption.wish{bottom:max(178px,calc(env(safe-area-inset-bottom) + 152px))}}
+@media(max-height:530px){#caption.wish{max-width:47%;font-size:14px;bottom:8px}}
 

@@ -1,0 +1,145 @@
+'use strict';
+const homePitch=Math.atan2(8.7-1.72,17.4);
+let elevation=homePitch,walking=false;
+const walk={friend:-1,greetAt:-100,pos:new THREE.Vector3(),yaw:0,pitch:0,magnification:1,w:0,h:0};
+const pad=$('#pad'),knob=$('#pad span'),keys=new Set(),sticks={x:0,y:0,up:0};
+function clearInput(){
+ keys.clear();sticks.x=sticks.y=sticks.up=0;knob.style.transform='';
+ fingers.clear();down=null;speed=0
+}
+function mode(value){
+ walking=value;clearInput();lastTouch=t;target=angle;
+ $('#walkUI').hidden=!value;$('#guide').hidden=value;
+ $('#enter').hidden=value;$('#reset').hidden=!value;
+ view.ariaLabel=value?'小镇漫游。摇杆或 WASD 移动，拖动转头，升降调整高度':'转动水晶球，点击小羊和灯笼互动';
+ sparks.length=0
+}
+function enterTown(){
+ if(!island)return;
+ mode(true);walk.yaw=angle;walk.pitch=-.082;walk.magnification=1;walk.greetAt=-100;
+ // Some headings point right through a cottage. Start in the first clear space.
+ for(let r=7.96;r>=5.4;r-=.12){
+   walk.pos.set(r*sin(angle),1.85,r*cos(angle));
+   if(allowed(walk.pos.x,walk.pos.y,walk.pos.z))break
+ }
+ announce(matchMedia('(pointer:coarse)').matches?'拖动看四周，摇杆移动':'拖动看四周，WASD 移动')
+}
+const travel=Array.from(document.querySelectorAll('#travel button')),greeting=$('#greet');
+let nearby=-1;
+const greetings=stops.map(()=>0);
+function visit(id){
+ const stop=stops[id],a=stop.a*step,r=stop.z+(id?3.32:3.03);
+ walk.pos.set(id?r*sin(a):-.5,1.44,r*cos(a));walk.yaw=a;walk.pitch=-.095;walk.magnification=1;
+ clearInput();walk.greetAt=-100;announce(stop.title+' · 试试拖动视角')
+}
+function greet(id){
+ const stop=stops[id];
+ if(id===0)action('pet');
+ walk.friend=id;walk.greetAt=t;
+ announce(stop.lines[greetings[id]++%stop.lines.length]);until=t+3.4
+}
+travel.forEach((b,i)=>b.onclick=()=>visit(i));
+greeting.onclick=()=>{if(nearby>=0){visit(nearby);greet(nearby)}};
+function resetView(){
+ mode(false);target=angle=0;elevation=homePitch;zoom=1;
+ announce('上下左右拖动，自由环绕')
+}
+$('#enter').onclick=enterTown;$('#reset').onclick=resetView;
+function padMove(e){
+ const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
+ const radius=max(35,Math.hypot(x,y));sticks.x=x/radius;sticks.y=-y/radius;
+ knob.style.transform='translate('+sticks.x*34+'px,'+(-sticks.y*34)+'px)'
+}
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);padMove(e)};
+pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))padMove(e)};
+pad.onlostpointercapture=pad.onpointerup=pad.onpointercancel=()=>{sticks.x=sticks.y=0;knob.style.transform=''};
+for(const [id,dir] of [['#up',1],['#down',-1]]){
+ const b=$(id);
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);sticks.up=dir};
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{sticks.up=0}
+}
+addEventListener('keydown',e=>{
+ if(!walking||dialog.open||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
+   e.preventDefault();keys.add(e.code)
+ }
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',clearInput);
+dialog.addEventListener('close',clearInput);
+const obstacles=[];
+function block(i,x,z,r,bottom,top){
+ const a=i*step;
+ obstacles.push([cos(a)*x+sin(a)*z,-sin(a)*x+cos(a)*z,r,bottom,top])
+}
+block(0,0,0,1.41,0,2.05);
+block(0,0,0,1.13,2.05,3.44);
+block(0,0,0,.84,3.44,4.86);
+block(0,0,0,.36,4.86,5.53);
+block(0,-1.17,1.91,.92,0,1.94);block(0,-.72,3.95,.61,0,1.63);
+block(1,-.91,2.99,.87,0,1.97);block(1,.89,3.13,.86,0,1.78);
+block(2,0,2.87,1.35,1.31,2.32);block(3,0,2.98,1.38,1.39,2.4);block(3,0,3.91,.93,0,1.34);
+block(4,.33,3.91,.52,0,1.73);block(4,-.62,3.1,.66,0,2.47);
+block(5,0,3.17,.24,0,1.5);block(5,0,3.17,1.22,1.5,2.84);
+for(let i=0;i<6;i++){block(i,-1.62,2.53,.43,0,1.79);block(i,-1.97,3.41,.32,0,1.3)}
+function allowed(x,y,z){
+ if(x*x+z*z>22.8**2||y<.76||y>13.2)return false;
+ return !obstacles.some(([a,b,r,low,high])=>y>=low&&y<=high&&(a-x)**2+(b-z)**2<r*r)
+}
+function moveWalk(side,forward,rise){
+ const p=walk.pos,sx=sin(walk.yaw),cx=cos(walk.yaw);
+ const dx=side*cx-forward*sx,dz=-side*sx-forward*cx,n=max(1,Math.ceil(Math.hypot(dx,dz,rise)/.062));
+ for(let i=0;i<n;i++){
+   if(allowed(p.x+dx/n,p.y,p.z))p.x+=dx/n;
+   if(allowed(p.x,p.y,p.z+dz/n))p.z+=dz/n;
+   if(allowed(p.x,p.y+rise/n,p.z))p.y+=rise/n
+ }
+}
+function walkTap(x,y,hold){
+ const hit=seen.slice().reverse().find(a=>Math.hypot(x-a[0],y-a[1])<a[2]);
+ if(hit&&hit[3].startsWith('friend'))greet(Number(hit[3].slice(6)));
+ else if(hit&&hit[3]==='pet')greet(0);
+ else if(hit)action(hit[3]);
+ else if(y<.53*h)action('fire',(x-w*.5)*946/min(w,h),(y-h*.5)*946/min(w,h),105+clamp(hold*1.5)*122);
+ else action('snow')
+}
+const key=(...codes)=>Number(codes.some(k=>keys.has(k)));
+function renderWalk(dt){
+ walk.w=w;walk.h=h;
+ if(!dialog.open){
+   const dx=sticks.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),dz=sticks.y+key('KeyW','ArrowUp')-key('KeyS','ArrowDown');
+   let d=dt*(2.45+1.85*clamp((walk.pos.length()-5)/4))/max(1,Math.hypot(dx,dz));
+   moveWalk(dx*d,dz*d,(sticks.up+key('KeyE')-key('KeyQ'))*dt*1.86)
+ }
+ const sky=c.createLinearGradient(0,0,0,h);
+ sky.addColorStop(0,'#031126');sky.addColorStop(.55,'#174465');sky.addColorStop(1,'#f58a50');
+ c.fillStyle=sky;c.fillRect(0,0,w,h);
+ for(let k=0;k<340;k++){
+   const f=flakes[k];
+   const x=mod(f.p.x*.54+walk.yaw/TAU,1)*w,y=(f.p.y*.57+.37+walk.pitch*.42)*h;
+   ball(x,y,1.1+.54*sin(t+f.phase),'#fff0c4')
+ }
+ const unit=min(w,h)/946;
+ c.save();c.translate(w/2,h/2);c.scale(unit,unit);
+ for(let i=0;i<3;i++)burst([-265,240,30][i]*w/946/unit,[-260,-255,-300][i]*h/946/unit,mod(t+i*2,6),139,'#ffb355');
+ for(const a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
+ c.restore();seen.length=0;
+ island.render(c,t,0,1,t-lampAt,t-petAt,max(view.width,view.height),seen,0,walk);
+ c.save();c.translate(w/2,h/2);c.scale(w/865,h/865);ring.rotation.y=-walk.yaw;ring.updateMatrixWorld();snow();c.restore();
+ const near=stops.findIndex(({a,z},i)=>Math.hypot(walk.pos.x-(i?sin(a*step)*z:-.72),walk.pos.z-cos(a*step)*z)<5.75);
+ if(nearby!==near){
+   nearby=near;travel.forEach((b,j)=>b.classList.toggle('here',j===near));
+   if(near>=0)greeting.textContent='点'+stops[near].name+'拜年'
+ }
+ greeting.hidden=near<0||t-walk.greetAt<3.4;
+ $('#caption').classList.toggle('wish',t-walk.greetAt<3.4&&t<until);
+ const msg=t<until?custom:matchMedia('(pointer:coarse)').matches?'摇杆移动 · 拖动看四周 · 右侧升降':'WASD 移动 · 拖动看四周 · Q / E 升降';
+ if($('#caption').textContent!==msg)$('#caption').textContent=msg
+}
+ready.then(()=>{obstacles.push(...island.walls);requestAnimationFrame(loop)}).catch(e=>{
+ console.error(e);
+ if(art.frame?.width)c.drawImage(art.frame,w/2-470.5*s,h/2-791*s,941*s,1470*s);
+ hint.textContent='请用支持 WebGL 的浏览器打开';
+ $('#actions').hidden=true;$('#dots').style.display='none';$('#help').hidden=true;$('#enter').hidden=true;hint.disabled=true
+})
+
