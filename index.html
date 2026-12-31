@@ -3155,12 +3155,17 @@ view.onpointermove=e=>{
 if(!fingers.has(e.pointerId))return;
 fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
 if(fingers.size>1){
+skyTrack=null;
 setZoom(distance()/max(1,pinch));
 return
 }
 if(down){
 const dx=e.clientX-down.x,dy=e.clientY-down.y;
 if(walking){
+if(skyTrack){
+if(Math.hypot(dx,dy)<8)return;
+down.pitch=walk.pitch;skyTrack=null
+}
 const sensitivity=comfortable?.68/Math.max(440,min(w,h)):e.pointerType==='touch'?1/Math.max(420,min(w,h)):1/min(w,h);
 walk.yaw=down.yaw-dx*(e.pointerType==='touch'?1.52:3)*sensitivity/walk.magnification;
 walk.pitch=clamp(down.pitch-dy*(e.pointerType==='touch'?1.16:2.6)*sensitivity/walk.magnification,-1.5,1.5);return
@@ -3266,6 +3271,7 @@ let elevation=homePitch,walking=false;
 const walk={view:'first',stride:0,phase:0,wave:-20,friend:-1,greetAt:-100,pos:new THREE.Vector3(),yaw:0,pitch:0,magnification:1,w:0,h:0};
 const pad=$('#pad'),knob=$('#pad span'),keys=new Set(),sticks={x:0,y:0,up:0};
 function clearInput(){
+skyTrack=null;
 keys.clear();sticks.x=sticks.y=sticks.up=0;knob.style.transform='';
 fingers.clear();down=null;speed=0
 }
@@ -3587,6 +3593,8 @@ view.addEventListener('wheel',()=>{if(!tour?.held)endTour()});
 const key=(...codes)=>Number(codes.some(k=>keys.has(k)));
 function renderWalk(dt){
 walk.w=w;walk.h=h;
+if(keys.size||sticks.x||sticks.y||sticks.up||tour)skyTrack=null;
+trackFirework();
 const startX=walk.pos.x,startZ=walk.pos.z;
 if(!dialog.open){
 const dx=sticks.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),dz=sticks.y+key('KeyW','ArrowUp')-key('KeyS','ArrowDown');
@@ -3700,11 +3708,26 @@ function rocket(x,y,start,index){
 const colors=['#ffbc56','#ff5977','#80e8df','#efaeff','#ff9238'];
 shots.push({x,y,start,index,color:colors[index%5],popped:false})
 }
+let skyTrack=null;
+function trackFirework(){
+if(!skyTrack)return;
+const {start,base,peak,rise,hold,fall}=skyTrack;
+const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+walk.pitch=base+(peak-base)*smooth((t-start)/rise)*(1-smooth((t-hold)/fall));
+if(t>=hold+fall){walk.pitch=base;skyTrack=null}
+}
 function launchSky(x,y,delay=0,origin=null){
 if(shots.length>=12||shots.length&&t-(shots[shots.length-1].at??shots[shots.length-1].start)<.12)return;
 soundReady();if(!delay)walk.wave=t;
 rocket(clamp(x/w,.04,.96),clamp(y/h,.09,.55),t+delay,Math.floor(t*5));
-Object.assign(shots[shots.length-1],{at:t,origin})
+const shot=shots[shots.length-1];
+Object.assign(shot,{at:t,origin,rise:.91});
+if(origin&&!stillMotion.matches){
+shot.rise=comfortable?1.95:1.55;
+shot.y=w>h?.52:.43;
+shot.x=clamp(shot.x,.36,.64);
+skyTrack={start:shot.start-.21,base:walk.pitch,peak:comfortable?.77:.9,rise:shot.rise+.21,hold:shot.start+shot.rise+2.35,fall:comfortable?2.6:2.1}
+}else if(skyTrack&&t<skyTrack.hold)skyTrack.hold=Math.max(skyTrack.hold,t+3.1)
 }
 function paintSkyShots(){
 const u=min(w,h),scale=u*.14,floor=h*.76;
@@ -3714,24 +3737,25 @@ if(shot.origin&&q<0){
 const p=shot.origin.getWorldPosition(new THREE.Vector3()).project(island.camera);
 if(p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1){shot.sx=(1+p.x)/2;shot.sy=(1-p.y)/2}
 }
-if(q<0||q>3.5)continue;
+const age=q-shot.rise;
+if(q<0||age>2.59)continue;
 const x=shot.x*w,y=shot.y*h;
-if(q<.91){
+if(age<0){
 for(let i=0;i<27;i++){
-const p=clamp((q-i*.006)/.91);
+const p=clamp(q/shot.rise-i*.0066);
 const xx=(shot.sx!==undefined?shot.sx*w:w/2+.58*scale)*(1-p)+x*p,yy=(shot.sy!==undefined?shot.sy*h:floor-.48*scale)*(1-p)+y*p;
 ball(xx+sin(i*4)*1.3,yy,2.2-i*.073,'#ffce70');if(!i)glow(xx,yy,19,'#ff8531',.86)
 }
 }else{
 if(!shot.popped){shot.popped=true;popFX(true)}
 c.save();c.translate(x,y);c.scale(u/530,u/530);
-burst(0,0,q-.91,103+shot.index%3*18,shot.color);
-if(shot.index%2)burst(0,0,q-1.07,65,'#ffd98f');
-else for(let i=0;i<6;i++)burst(82*cos(i*TAU/6),82*sin(i*TAU/6),q-1.44,24,'#ffcb66');
+burst(0,0,age,103+shot.index%3*18,shot.color);
+if(shot.index%2)burst(0,0,age-.16,65,'#ffd98f');
+else for(let i=0;i<6;i++)burst(82*cos(i*TAU/6),82*sin(i*TAU/6),age-.53,24,'#ffcb66');
 c.restore()
 }
 }
-shots=shots.filter(a=>t-a.start<3.5);
+shots=shots.filter(a=>t-a.start<a.rise+2.59);
 
 }
 function ignite(){
@@ -3903,7 +3927,7 @@ function startActivity(id){
 if(id==='gala'){
 if(!walking)enterTown();
 const master=island.locals.find(v=>v.job==='crackers');
-if(t-(master.launchAt??-100)<3.45){launchSky(w*.5,h*.24);return}
+if(skyTrack||t-(master.launchAt??-100)<3.45){launchSky(w*(.24+random()*.52),h*(.32+random()*.19));return}
 if(comfortable&&walking&&!stillMotion.matches)view.animate?.([{opacity:.35},{opacity:1}],{duration:390,easing:'ease-out'});
 visit(0,false);setFree(false);
 walk.pos.set(.06,1.44,8.85);walk.yaw=0;walk.pitch=-.145;

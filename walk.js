@@ -4,6 +4,7 @@ let elevation=homePitch,walking=false;
 const walk={view:'first',stride:0,phase:0,wave:-20,friend:-1,greetAt:-100,pos:new THREE.Vector3(),yaw:0,pitch:0,magnification:1,w:0,h:0};
 const pad=$('#pad'),knob=$('#pad span'),keys=new Set(),sticks={x:0,y:0,up:0};
 function clearInput(){
+ skyTrack=null;
  keys.clear();sticks.x=sticks.y=sticks.up=0;knob.style.transform='';
  fingers.clear();down=null;speed=0
 }
@@ -325,6 +326,8 @@ view.addEventListener('wheel',()=>{if(!tour?.held)endTour()});
 const key=(...codes)=>Number(codes.some(k=>keys.has(k)));
 function renderWalk(dt){
  walk.w=w;walk.h=h;
+ if(keys.size||sticks.x||sticks.y||sticks.up||tour)skyTrack=null;
+ trackFirework();
  const startX=walk.pos.x,startZ=walk.pos.z;
  if(!dialog.open){
    const dx=sticks.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),dz=sticks.y+key('KeyW','ArrowUp')-key('KeyS','ArrowDown');

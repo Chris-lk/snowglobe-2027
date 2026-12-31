@@ -35,11 +35,26 @@ function rocket(x,y,start,index){
  const colors=['#ffbc56','#ff5977','#80e8df','#efaeff','#ff9238'];
  shots.push({x,y,start,index,color:colors[index%5],popped:false})
 }
+let skyTrack=null;
+function trackFirework(){
+ if(!skyTrack)return;
+ const {start,base,peak,rise,hold,fall}=skyTrack;
+ const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+ walk.pitch=base+(peak-base)*smooth((t-start)/rise)*(1-smooth((t-hold)/fall));
+ if(t>=hold+fall){walk.pitch=base;skyTrack=null}
+}
 function launchSky(x,y,delay=0,origin=null){
  if(shots.length>=12||shots.length&&t-(shots[shots.length-1].at??shots[shots.length-1].start)<.12)return;
  soundReady();if(!delay)walk.wave=t;
  rocket(clamp(x/w,.04,.96),clamp(y/h,.09,.55),t+delay,Math.floor(t*5));
- Object.assign(shots[shots.length-1],{at:t,origin})
+ const shot=shots[shots.length-1];
+ Object.assign(shot,{at:t,origin,rise:.91});
+ if(origin&&!stillMotion.matches){
+   shot.rise=comfortable?1.95:1.55;
+   shot.y=w>h?.52:.43;
+   shot.x=clamp(shot.x,.36,.64);
+   skyTrack={start:shot.start-.21,base:walk.pitch,peak:comfortable?.77:.9,rise:shot.rise+.21,hold:shot.start+shot.rise+2.35,fall:comfortable?2.6:2.1}
+ }else if(skyTrack&&t<skyTrack.hold)skyTrack.hold=Math.max(skyTrack.hold,t+3.1)
 }
 function paintSkyShots(){
  const u=min(w,h),scale=u*.14,floor=h*.76;
@@ -49,24 +64,25 @@ function paintSkyShots(){
        const p=shot.origin.getWorldPosition(new THREE.Vector3()).project(island.camera);
        if(p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1){shot.sx=(1+p.x)/2;shot.sy=(1-p.y)/2}
      }
-     if(q<0||q>3.5)continue;
+     const age=q-shot.rise;
+     if(q<0||age>2.59)continue;
      const x=shot.x*w,y=shot.y*h;
-     if(q<.91){
+     if(age<0){
        for(let i=0;i<27;i++){
-         const p=clamp((q-i*.006)/.91);
+         const p=clamp(q/shot.rise-i*.0066);
          const xx=(shot.sx!==undefined?shot.sx*w:w/2+.58*scale)*(1-p)+x*p,yy=(shot.sy!==undefined?shot.sy*h:floor-.48*scale)*(1-p)+y*p;
          ball(xx+sin(i*4)*1.3,yy,2.2-i*.073,'#ffce70');if(!i)glow(xx,yy,19,'#ff8531',.86)
        }
      }else{
        if(!shot.popped){shot.popped=true;popFX(true)}
        c.save();c.translate(x,y);c.scale(u/530,u/530);
-       burst(0,0,q-.91,103+shot.index%3*18,shot.color);
-       if(shot.index%2)burst(0,0,q-1.07,65,'#ffd98f');
-       else for(let i=0;i<6;i++)burst(82*cos(i*TAU/6),82*sin(i*TAU/6),q-1.44,24,'#ffcb66');
+       burst(0,0,age,103+shot.index%3*18,shot.color);
+       if(shot.index%2)burst(0,0,age-.16,65,'#ffd98f');
+       else for(let i=0;i<6;i++)burst(82*cos(i*TAU/6),82*sin(i*TAU/6),age-.53,24,'#ffcb66');
        c.restore()
      }
    }
-   shots=shots.filter(a=>t-a.start<3.5);
+   shots=shots.filter(a=>t-a.start<a.rise+2.59);
 
 }
 function ignite(){

@@ -35,7 +35,7 @@ function startActivity(id){
  if(id==='gala'){
    if(!walking)enterTown();
    const master=island.locals.find(v=>v.job==='crackers');
-   if(t-(master.launchAt??-100)<3.45){launchSky(w*.5,h*.24);return}
+   if(skyTrack||t-(master.launchAt??-100)<3.45){launchSky(w*(.24+random()*.52),h*(.32+random()*.19));return}
    if(comfortable&&walking&&!stillMotion.matches)view.animate?.([{opacity:.35},{opacity:1}],{duration:390,easing:'ease-out'});
    visit(0,false);setFree(false);
    walk.pos.set(.06,1.44,8.85);walk.yaw=0;walk.pitch=-.145;

@@ -361,12 +361,17 @@ view.onpointermove=e=>{
  if(!fingers.has(e.pointerId))return;
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(fingers.size>1){
+   skyTrack=null;
    setZoom(distance()/max(1,pinch));
    return
  }
  if(down){
    const dx=e.clientX-down.x,dy=e.clientY-down.y;
    if(walking){
+     if(skyTrack){
+       if(Math.hypot(dx,dy)<8)return;
+       down.pitch=walk.pitch;skyTrack=null
+     }
      const sensitivity=comfortable?.68/Math.max(440,min(w,h)):e.pointerType==='touch'?1/Math.max(420,min(w,h)):1/min(w,h);
      walk.yaw=down.yaw-dx*(e.pointerType==='touch'?1.52:3)*sensitivity/walk.magnification;
      walk.pitch=clamp(down.pitch-dy*(e.pointerType==='touch'?1.16:2.6)*sensitivity/walk.magnification,-1.5,1.5);return
