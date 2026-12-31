@@ -6,8 +6,8 @@ function makeTown(T) {
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(37,1,.1,60),town=new T.Group();
  scene.add(town);
  camera.position.set(0,8.7,17.4);camera.lookAt(0,1.72,0);camera.updateMatrixWorld();
- const lit=new T.HemisphereLight(0xffefdf,0xedd7d1,.53);scene.add(lit);
- const sun=new T.DirectionalLight(0xffe2bf,.55);sun.position.set(4,6,4);scene.add(sun);
+ const lit=new T.HemisphereLight(0xffefdf,0xedd7d1,.66);scene.add(lit);
+ const sun=new T.DirectionalLight(0xffe2bf,.44);sun.position.set(4,6,4);scene.add(sun);
  const rim=new T.DirectionalLight(0x91cfff,.39);rim.position.set(-4,3,-5);scene.add(rim);
  const warm=new T.PointLight(0xff923d,.54,5);warm.position.set(-1,2.2,3);town.add(warm);
  const {sin,cos,PI}=Math, tau=2*PI;
@@ -44,7 +44,7 @@ function makeTown(T) {
    buckets.forEach(list=>{
      let n=new T.InstancedMesh(list[0].geometry,list[0].material,list.length);
      list.forEach((o,i)=>{n.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));n.setColorAt(i,new T.Color(o.userData.paint))});n.frustumCulled=false;root.add(n);
-     if(partition){const bounds=new T.Box3();list.forEach(m=>{if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bounds.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))});blocks.push([n,bounds])}
+     if(partition){const bounds=new T.Box3();list.forEach(m=>{if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bounds.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))});n.receiveShadow=true;blocks.push([n,bounds])}
    })
  }
  const details=group(town),markers=[],lanterns=[],glows=[],scenery=[];
@@ -281,10 +281,29 @@ function makeTown(T) {
    orb(body,0xffc861,.5*sin(a),.864,.358+.466*cos(a),.021)
  }
  plush(body,0x642614,0,.676,.9,.017);
+ // Fur rosettes follow the volume of the wool, including the back of the head.
+ for(let j=0;j<58;j++){
+   const a=j*2.4,h=(j+.5)/29-1,r=Math.sqrt(1-h*h);
+   const x=.508*r*sin(a),y=.108+.445*h,z=.428*r*cos(a);
+   if(z<.16||y>.488)orb(head,j%3?0xfff9ee:0xffedcf,x,y,z,.081+.012*sin(a))
+ }
+ const charm=group(sheep,0,.724,.852);
+ orb(charm,0xfbc248,0,-.04,.026,.095,.087,.065);
+ cyl(charm,0xffe494,0,-.08,.024,.098,.019,true);
+ orb(charm,0x7e3219,0,-.119,.025,.026);
+ for(let j=0;j<5;j++)orb(charm,0xb31b12,.025*sin(j*tau/5),-.035+.025*cos(j*tau/5),.091,.017);
+ orb(charm,gold,0,-.034,.105,.014,.014,.009,true);batch(charm);
+ for(let j=-6;j<=6;j++){
+   const a=j*.206;
+   for(let d of [-1,1])orb(body,gold,.497*sin(a),.797+d*.027*cos(a*15),.358+.469*cos(a),.019,.013,.014)
+ }
+ const ears=[];
  const eyes=[];
  for(let k of [-1,1]){
-   plush(head,fluff,k*.537,-.002,.053,.203,.106,.111).rotation.z=-.39*k;
-   plush(head,0xff9b85,k*.565,-.016,.126,.126,.062,.06).rotation.z=-.39*k;
+   const ear=group(head,k*.537,-.002,.053);ears.push(ear);
+   plush(ear,fluff,0,0,0,.203,.106,.111).rotation.z=-.39*k;
+   plush(ear,0xff9b85,k*.028,-.014,.073,.126,.062,.06).rotation.z=-.39*k;
+   batch(ear);
    const horn=group(head,.456*k,.252,.106);
    for(let i=0;i<20;i++){
      const a=i*.295,r=.166-i*.006;
@@ -321,37 +340,157 @@ function makeTown(T) {
  });
  // Distant scenery is only visible when looking out from street level.
  const outskirts=buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow,snowBase,pine,pool,halo});
+ // A single rig for both eye-level and chase views. +Z is the doll's front.
+ const hero=group(scene),player=silkToys(T,group,hero,false,{coat:0xb51119});
+ const cuffs=[];
+ for(const [j,arm] of player.arms.entries()){
+   const d=j?1:-1;
+   const wrist=group(arm,0,-.345,.008);cuffs.push(wrist);
+   cyl(wrist,0x8b1412,0,0,0,.119,.075);
+   for(const h of [-.033,.034])cyl(wrist,0xf6ba4a,0,h,0,.12,.009);
+   for(let n=0;n<12;n++)orb(wrist,0xffdd84,.119*sin(n*PI/6),0,.119*cos(n*PI/6),.009,.019,.009);
+   plush(wrist,0xffc49a,0,-.098,0,.083,.097,.064);
+   plush(wrist,0xffc197,-d*.076,-.104,.025,.037,.065,.033).rotation.z=-d*.48;
+   for(let f=0;f<4;f++)plush(wrist,0xffcba9,d*(f-1.5)*.036,-.17+Math.abs(1.6-f)*.013,0,.022,.054,.032);
+   batch(wrist)
+ }
+ shadow(hero,0,0,1.46,1.09,.049);
+ function dress(time,w){
+   const follow=w.view==='follow',reach=w.stride,beat=sin(w.phase)*reach;
+   hero.visible=!w.free&&feature!=='film';
+   if(!hero.visible)return;
+   player.head.visible=follow;
+   hero.position.set(w.pos.x,.008,w.pos.z);hero.rotation.y=w.yaw+PI;
+   hero.scale.setScalar(follow?1:1.04);
+   player.body.scale.z=follow?1.13:.85;
+   player.head.rotation.set(.03*sin(time*2),.068*sin(time),.031*beat);
+   player.body.rotation.y=.058*beat;
+   const elapsed=time-w.wave;
+   const wave=elapsed>=0&&elapsed<2.4?Math.min(1,elapsed*2.7,(2.4-elapsed)*2.4):0;
+   player.arms.forEach((arm,j)=>{
+     const side=j?1:-1,q=j?0:wave;
+     arm.rotation.order='YXZ';
+     arm.position.z=follow?.003:.095;
+     arm.position.x=side*(follow?.272:.247);
+     arm.scale.x=arm.scale.z=follow?1.02:.81;
+     cuffs[j].scale.setScalar(follow?1:.75);
+     if(follow){
+       arm.rotation.set(-.38*side*beat,0,side*(.22+q*(2+.24*sin(time*9))));
+       arm.scale.y=1.04;
+     }else{
+       const swing=Math.max(0,-side*beat);
+       arm.scale.y=1.12+.25*swing+.28*q;
+       arm.rotation.set(-.56-.93*swing+.11*side*beat+.036*sin(time*2.3)-1.46*q+.68*q*swing,-side*(.037+.102*swing+.226*q),.009);
+     }
+     cuffs[j].rotation.z=.047*beat+q*.39*sin(elapsed*9);
+     const leg=player.legs[j];
+     leg.position.z=follow?0:.063;
+     leg.scale.z=follow?1.05:1.34;
+     leg.rotation.x=.52*beat*side;
+     leg.position.y=.38+.06*Math.max(0,-side*cos(w.phase))*reach-.038*beat*beat
+   });
+   if(follow){
+     const pitch=Math.max(-1.02,Math.min(.15,w.pitch-.13)),d=2.86/Math.sqrt(w.magnification);
+     let r=d;
+     for(let s=.17;s<=d;s+=.12){
+       const x=w.pos.x+s*sin(w.yaw),z=w.pos.z+s*cos(w.yaw);
+       if(!allowed(x,1.98-s*Math.tan(pitch),z)){r=Math.max(.72,s-.14);break}
+     }
+     camera.position.set(w.pos.x+r*sin(w.yaw),1.98-r*Math.tan(pitch),w.pos.z+r*cos(w.yaw));
+     camera.rotation.x=pitch-.16
+   }else{
+     camera.position.y+=.014*beat*beat+.004*sin(time*2);
+     camera.position.x-=.376*sin(w.yaw);camera.position.z-=.376*cos(w.yaw)
+   }
+ }
+ // Reflect the moving lake cast only. Exclude terrain and the lake plane itself.
+ const reflected=new T.PerspectiveCamera(),lakeTarget=new T.WebGLRenderTarget(384,384);
+ reflected.layers.set(1);
+ for(const light of [sun,rim,lit])light.layers.enable(1);
+ const projected=new T.Matrix4();
+ const iceFilm=new T.Mesh(new T.CircleGeometry(1,48),new T.ShaderMaterial({
+   uniforms:{source:{value:lakeTarget.texture},projected:{value:projected},tick:{value:0}},
+   vertexShader:`uniform mat4 projected; varying vec4 uvp; varying vec2 at;
+    void main(){vec4 w=modelMatrix*vec4(position,1.);at=w.xz;uvp=projected*w;gl_Position=projectionMatrix*viewMatrix*w;}`,
+   fragmentShader:`uniform sampler2D source; uniform float tick; varying vec4 uvp; varying vec2 at;
+    void main(){
+      vec2 p=uvp.xy/uvp.w*.5+.5;
+      p.x+=.0017*sin(at.y*35.+tick*1.4);
+      vec4 c=texture2D(source,clamp(p,.001,.999));
+      gl_FragColor=vec4(c.rgb*vec3(.83,.94,1.),c.a*.41);
+    }`,depthWrite:false,transparent:true
+ }));
+ iceFilm.rotation.x=-PI/2;iceFilm.position.set(0,.019,-14.2);iceFilm.scale.set(5.93,3.57,1);scene.add(iceFilm);
+ const lakeBounds=new T.Sphere(iceFilm.position,6);
+ let nextIce=-1;
+ function icePass(time){
+   iceFilm.visible=frustum.intersectsSphere(lakeBounds)&&(camera.userData.map?zoom>2.4:camera.position.z<-4);
+   iceFilm.material.uniforms.tick.value=time;
+   if(!iceFilm.visible||time<nextIce&&time>nextIce-.12)return;
+   nextIce=time+.075;
+   reflected.position.copy(camera.position);reflected.position.y=.038-camera.position.y;
+
+   // Reconstruct from the view vector for orbit cameras as well.
+   camera.getWorldDirection(q);q.y*=-1;reflected.lookAt(q.add(reflected.position));
+   reflected.projectionMatrix.copy(camera.projectionMatrix);reflected.updateMatrixWorld();
+   projected.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
+   renderer.setRenderTarget(lakeTarget);renderer.render(scene,reflected);renderer.setRenderTarget(null)
+ }
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+ sun.castShadow=true;sun.shadow.mapSize.set(512,512);
+ Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,far:42});
+ sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.001;sun.shadow.normalBias=.024;
+ scene.add(sun.target);sheep.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ hero.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ // A single repeated highlight along each wet stone lane.
+ const sheen=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   vertexShader:'varying vec3 p;varying vec2 at;void main(){p=(modelMatrix*vec4(position,1.)).xyz;at=uv;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+   fragmentShader:`varying vec3 p; varying vec2 at;
+   void main(){
+     float h=abs(fract(at.y*6.+.5)-.5);
+     float shine=exp(-h*h*19.)*pow(abs(2.*at.x-1.),2.);
+     float grain=.66+.22*sin(90.*p.x+120.*p.z)+.12*cos(30.*p.z-24.*p.x);
+     float grazing=1.-abs(normalize(cameraPosition-p).y);
+     gl_FragColor=vec4(1.,.56,.16,shine*grain*grazing*.47);
+   }`
+ });
+ for(let j=0;j<6;j++){
+   const road=group(outskirts.world,0,0,0,j*PI/3);
+   const reflection=new T.Mesh(plane,sheen);
+   reflection.scale.set(1.78,12.816,1);reflection.position.set(0,-.014,11.768);
+   reflection.rotation.x=-PI/2;road.add(reflection)
+ }
  const mist=new T.FogExp2(0x29466a,.036);
- const orbitRadius=Math.hypot(8.7-1.72,17.4);
+ const focus=new T.Vector3(),aim=new T.Vector3();
  const q=new T.Vector3();
  let resolution=0;
  function render(ctx,time,angle,zoom,lamp,pet,size,hits,elevation,walk,placeId=0,guest){
-   const newSize=Math.min(walk?(walk.w<660?1280:1540):1090,Math.max(520,Math.round(size/32)*32));
+   const newSize=Math.min(walk?(walk.w<660?1120:1540):(innerWidth<660?860:1090),Math.max(520,Math.round(size/32)*32));
    const aspect=walk?walk.w/walk.h:1;
    const rw=Math.round(newSize*Math.min(1,aspect)),rh=Math.round(newSize/Math.max(1,aspect));
    if(resolution!==rw*10000+rh){resolution=rw*10000+rh;renderer.setSize(rw,rh,false)}
    camera.aspect=aspect;camera.near=.035;
-   outskirts.world.visible=!!walk;scene.fog=walk?mist:null;
-   town.visible=!placeId;
-   outskirts.miniatures.forEach((model,i)=>{
-     model.visible=placeId===i+1;
-     if(model.visible)model.rotation.y=-angle
-   });
+   outskirts.horizon.visible=!!walk;scene.fog=walk?mist:null;
+   camera.userData.map=!walk;camera.far=walk?60:155;
    if(walk){
      town.rotation.y=0;
      camera.fov=aspect<1?80:60;camera.zoom=walk.magnification;
      camera.position.copy(walk.pos);
-     camera.rotation.set(walk.pitch,walk.yaw,0,'YXZ')
+     camera.rotation.set(walk.pitch,walk.yaw,0,'YXZ');dress(time,walk)
    }else{
-     // Orbit the lens about the same model, including low-angle and overhead views.
-     town.rotation.y=-angle;
-     camera.fov=37;camera.zoom=1.106;
-     const radius=orbitRadius/zoom;
-     camera.position.set(0,1.72+radius*Math.sin(elevation),radius*Math.cos(elevation));
-     camera.lookAt(0,1.72,0)
+     hero.visible=false;town.rotation.y=0;
+     camera.fov=37;camera.zoom=1;
+     const radius=91/zoom;
+     const a=stops[placeId].a*step;
+     const r=mapFocused?stops[placeId].z:0;
+     aim.set(r*sin(a),mapFocused?1.48:1.1,r*cos(a));
+     focus.lerp(aim,mapBlend);
+     camera.position.set(radius*Math.cos(elevation)*sin(angle),radius*Math.sin(elevation),radius*Math.cos(elevation)*cos(angle)).add(focus);
+     camera.lookAt(focus)
    }
    camera.updateProjectionMatrix();
-   if(walk||placeId){
+   {
      const visitor=walk||guest;
      outskirts.animate(time,visitor.friend,time-visitor.greetAt,lamp,camera)
    }
@@ -360,24 +499,38 @@ function makeTown(T) {
    sheep.rotation.y=.14+.13*sin(time*.87);
    head.rotation.z=.08*sin(time*1.5)+.26*Math.max(0,1-pet/2);
    head.rotation.x=.045*sin(time*2.4)-.21+(pet>0&&pet<1.2?.15*sin(pet*PI/1.2):0);
-   tail.rotation.y=.64*sin(time*7);
+   const response=pet>=0&&pet<1.6?sin(pet*PI/1.6):0;
+   head.rotation.y=.13*sin(time*.67)-.18*response;
+   body.scale.y=1+.011*sin(time*2.25);
+   ears.forEach((ear,n)=>ear.rotation.z=(n?1:-1)*(.056*sin(time*2+n)+response*.26*sin(pet*9+n)));
+   charm.rotation.z=.058*sin(time*2)+response*.24*sin(pet*7);
+   tail.rotation.y=(.16+response*.38)*sin(time*5);
    eyes.forEach(o=>o.scale.y=Math.min(1,.09+Math.abs(time%3.5-1.4)*10));
    lanterns.forEach((o,i)=>o.rotation.z=.07*sin(time*1.7+i));
    glows.forEach(([o,k],i)=>{
      const flicker=Math.max(0,Math.min(1,(lamp-i*.075)*4,(6-lamp)/2));o.material.opacity=k*(1+.21*sin(time*3+i)+flicker);o.scale.setScalar(1.26+1.57*flicker)
    });
    warm.intensity=.55+Math.max(0,Math.min(1,lamp*1.6,(7-lamp)*.5))*.87;
-   if(walk){
+   {
      camera.updateMatrixWorld();
      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
      for(const [mesh,bounds] of blocks)mesh.visible=frustum.intersectsBox(bounds)
    }
+   const center=walk?walk.pos:focus;
+   sun.target.position.set(center.x,0,center.z);
+   sun.position.set(center.x+9,14,center.z+8);
+   renderer.shadowMap.autoUpdate=false;
+   icePass(time);
+   renderer.shadowMap.needsUpdate=!!walk||zoom>2||!sun.shadow.map;
+   // Keep an eye-level doll from casting a headless silhouette.
+   if(hero.visible&&!player.head.visible)hero.traverse(o=>{if(o.isMesh)o.castShadow=false});
+   else if(hero.visible)hero.traverse(o=>{if(o.isMesh)o.castShadow=true});
    renderer.render(scene,camera);
    if(walk)ctx.drawImage(renderer.domElement,0,0,walk.w,walk.h);
    else ctx.drawImage(renderer.domElement,-473,-473,946,946);
    const order=[];
    markers.forEach(([o,p,kind,r,model=0])=>{
-     if(model!==placeId)return;
+     if(!walk)return;
      if(walk&&kind.startsWith('local')&&(!o.visible||!o.parent.visible))return;
      if(!model&&(kind.startsWith('fair')||kind.startsWith('local')||kind.startsWith('friend')||kind==='streetLamp')&&!walk)return;
      q.copy(p).applyMatrix4(o.matrixWorld);

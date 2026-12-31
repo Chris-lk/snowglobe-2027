@@ -2,7 +2,7 @@
 // The title layer and the playable scene share a single moving globe.
 const opening=(()=>{
  const card=document.querySelector('#opening'),canvas=card.querySelector('canvas'),ctx=canvas.getContext('2d');
- const button=card.querySelector('#reveal'),skip=card.querySelector('#skip'),text=card.querySelector('[role=status]');
+ const skip=card.querySelector('#skip'),text=card.querySelector('[role=status]');
  const lines=[
    ['岁末寄友','愿新年，胜旧年',0],
    ['万家灯火','且把今夜的烟花，开作明年的序章',2.7],
@@ -35,7 +35,7 @@ const opening=(()=>{
      shade.addColorStop(0,'#28010200');shade.addColorStop(.48,'#3d0305bd');shade.addColorStop(1,'#290103fa');
      p.globalAlpha=(1-veil)*(1-ease(progress*1.5));p.fillStyle=shade;p.fillRect(0,h*.697,w,h*.303)
    }
-   button.style.opacity=alpha;
+
    if(alpha===0)return;
    const unit=wide?min(w*.51/900,h/1190):min(w/900,h/1510);
    const x=w*(wide?.28:.5),y=h*(wide?.394:.258);
@@ -87,34 +87,27 @@ const opening=(()=>{
    previous=ms;
    if(!loaded&&elapsed>8.7&&elapsed<10.05)elapsed=8.7;
    const time=reduced.matches?10.1:elapsed;
-   skip.hidden=time>=10.05;button.hidden=!skip.hidden;
+   skip.hidden=time>=10.05&&loaded;
+   if(skip.hidden&&loaded&&!leaving){if(reduced.matches){finish();return}leaving=ms}
    const progress=leaving?min(1,max(0,(ms-leaving)/1100)):0;
    if(progress>=1){finish();return}
    paint(time,progress);
    if(!reduced.matches)frame=requestAnimationFrame(render)
  }
  function show(){
-   skip.hidden=false;button.hidden=true;active=true;previous=elapsed=0;scene=-1;leaving=0;card.hidden=false;button.disabled=false;
+   skip.hidden=false;skip.textContent='跳过动画 ›';waiting=false;active=true;previous=elapsed=0;scene=-1;leaving=0;card.hidden=false;
    document.body.classList.add('opening');cancelAnimationFrame(frame);frame=requestAnimationFrame(render)
  }
  function unlock(renderer){
    loaded=true;drawGlobe=renderer;
-   if(waiting)leave();
+   if(waiting)finish();
    else if(active&&reduced.matches)render(performance.now())
  }
  function finish(){
    active=false;cancelAnimationFrame(frame);card.hidden=true;document.body.classList.remove('opening');
    document.dispatchEvent(new Event('open-globe'))
  }
- function leave(){
-   if(!active||leaving)return;
-   if(!loaded){waiting=true;button.textContent='正在开启…';return}
-   waiting=false;button.textContent='进入水晶球';button.disabled=true;
-   if(reduced.matches||!drawGlobe){finish();return}
-   leaving=performance.now()
- }
- skip.onclick=()=>{elapsed=10.1;skip.hidden=true};
- button.onclick=leave;
+ skip.onclick=()=>{if(loaded)finish();else{waiting=true;skip.textContent='正在加载小镇…'}};
  addEventListener('resize',()=>{if(active&&reduced.matches)render(performance.now())});
  titles.onload=()=>{if(active&&reduced.matches)render(performance.now())};
  show();

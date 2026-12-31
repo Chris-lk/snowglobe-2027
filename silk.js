@@ -1,14 +1,14 @@
 'use strict';
 // Artist-authored cross sections in the reference sheet's pixel coordinates.
 // Each closed volume has a pair of UV charts sharing a silhouette.
-function silkToys(T,group,actor,girl){
- const sheet=new T.Texture(art.toys27);sheet.needsUpdate=true;sheet.anisotropy=4;
- const profile=new T.Texture(art.profile27);profile.needsUpdate=true;profile.anisotropy=4;
+function silkToys(T,group,actor,girl,local=null){
+ const sheet=art.silkSheet??=new T.Texture(art.toys27);sheet.needsUpdate=true;sheet.anisotropy=4;
+ const profile=art.silkProfile??=new T.Texture(art.profile27);profile.needsUpdate=true;profile.anisotropy=4;
  const mat=new T.ShaderMaterial({
-   side:T.DoubleSide,uniforms:{profile:{value:profile},sheet:{value:sheet},blink:{value:0}},
+   side:T.DoubleSide,uniforms:{tint:{value:new T.Color(local?.coat??0xffffff)},style:{value:local?(local.elder?2:1):0},profile:{value:profile},sheet:{value:sheet},blink:{value:0}},
    vertexShader:`attribute vec2 rearUV;attribute vec3 flank;varying vec3 profileUV;attribute float facing;varying vec2 front,back;varying float turn;
      void main(){profileUV=flank;front=uv;back=rearUV;turn=facing;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-   fragmentShader:`uniform sampler2D sheet,profile;varying vec3 profileUV;uniform float blink;varying vec2 front,back;varying float turn;
+   fragmentShader:`uniform vec3 tint;uniform float style;uniform sampler2D sheet,profile;varying vec3 profileUV;uniform float blink;varying vec2 front,back;varying float turn;
      void main(){
        vec2 pt=front;
        vec2 q=vec2(pt.x*1774.,(1.-pt.y)*887.);
@@ -24,6 +24,19 @@ function silkToys(T,group,actor,girl){
        if(profileUV.z>0.){
          float blend=1.-smoothstep(.32,.66,abs(turn));
          rgb=mix(rgb,texture2D(profile,profileUV.xy).rgb,blend);
+       }
+       if(style>0.){
+         if(q.y>353. && q.y<755.){
+           float cloth=1.-smoothstep(.16,.52,min(rgb.r,rgb.b));
+           float l=dot(rgb,vec3(.36,.5,.14));
+           vec3 dye=tint*(.24+2.6*l)+vec3(l*l*.36);
+           float gold=smoothstep(.28,.55,rgb.r)*smoothstep(.15,.38,rgb.g)*smoothstep(.14,.36,rgb.r-rgb.b);
+           rgb=mix(rgb,dye,cloth*(1.-gold));
+         }
+         if(style>1. && q.y<348. && (q.y<232.||abs(q.x-cx)>87.||turn<.1)){
+           float silver=1.-smoothstep(.24,.58,rgb.r);
+           rgb=mix(rgb,vec3(.48,.46,.45)+rgb*.84,silver);
+         }
        }
        gl_FragColor=vec4(rgb*(.88+.12*abs(turn)),1.);
      }`
@@ -69,10 +82,12 @@ function silkToys(T,group,actor,girl){
  }
  const girlRows=[[99,1,1],[102,43,40],[120,81,75],[153,119,106],[190,134,128],[235,137,132,133],[254,133,131,129],[282,120,122,115],[294,116,117,110],[306,111,110,104],[326,94,86,88],[341,65,64,59],[349,34,29,28],[351,1,1]];
  const boyRows=[[56,1,1],[60,40,33],[78,89,76],[110,123,108],[157,149,135],[197,161,146,156],[241,163,147,157],[266,157,141,149],[292,145,130,138],[314,116,106,113],[334,84,80,77],[347,47,43,41],[351,1,1]];
- solid(body,0xf2ae82,0,499,0,42,53,42);
- volume(head,girl?girlRows:boyRows,236,0,48);
+ if(!local)solid(body,0xf2ae82,0,499,0,42,53,42);
+ const skullRows=girl?girlRows:boyRows;
+ volume(head,local?.cap?skullRows.map(([y,r,z,w])=>y<220?[220+(y-220)*.6,r*.9,z*.9,w]:[y,r,z,w]):skullRows,236,0,48);
+ const legs=[];
  for(const d of [-1,1]){
-   if(girl){
+   if(!local?.cap){if(girl){
      volume(head,[[48,1,1,1,104*d,0,108*d],[58,38,33,30,107*d,0,105*d],[87,63,57,59,119*d,0,123*d],[127,72,68,67,127*d,0,127*d],[157,57,57,49,134*d,0,139*d],[181,29,27,24,138*d,0,138*d],[184,1,1,1,139*d]],236);
      volume(head,[[96,1,1,1,d*103,100],[110,20,11,20,d*107,105],[134,27,15,28,d*113,108],[149,12,7,14,d*110,103],[150,1,1,1,d*110,103]],236);
      volume(head,[[170,1,1,1,139*d,-36],[202,14,13,13,149*d,-36],[225,6,6,6,147*d,-36],[257,9,9,9,148*d,-36],[317,18,15,15,150*d,-36],[321,1,1,1,150*d,-36]],236);
@@ -81,12 +96,14 @@ function silkToys(T,group,actor,girl){
      volume(head,[[22,1,1,1,d*117],[29,29,25,29,d*116],[62,57,45,54,d*114],[93,56,51,53,d*115],[133,29,28,26,d*121],[145,1,1,1,d*116]],236);
      volume(head,[[286,1,1,1,d*129,-24],[310,12,13,10,d*137,-24],[362,11,11,10,d*137,-24],[380,32,31,28,d*139,-24],[397,33,33,31,d*139,-24],[414,20,21,16,d*139,-24],[418,1,1,1,d*139,-24]],236)
    }
+   }
    const boot=girl?47:55;
    const leg=girl?[[691,1],[720,33],[747,42],[769,43],[780,38],[818,41],[835,43],[845,37],[846,1]]:[[576,1],[595,51],[649,54],[713,56],[742,48],[750,42],[813,44],[830,46],[842,44],[844,1]];
-   volume(body,leg.map(([y,r])=>[y,r,r*(y>790?1.41:1),r*.85,boot*d,y>790?17:0,boot*d, y,r*.79,(girl?47:52)*d]),847,0,18)
+   const foot=local?attach(actor,boot*d,662):body;legs.push(foot);
+   volume(foot,leg.map(([y,r])=>[y,r,r*(y>790?1.41:1),r*.85,boot*d,y>790?17:0,boot*d, y,r*.79,(girl?47:52)*d]),local?662:847,local?boot*d:0,18)
  }
  volume(body,girl?[[351,1,1],[356,74,68,81],[371,96,86,94],[399,84,78,77],[443,87,76,61],[510,101,86,70],[557,124,98,94],[606,161,118,144],[629,170,122,161],[649,159,111,154],[655,135,91,125],[676,122,93,111],[716,134,105,127],[724,102,77,65],[725,1,1]]:[[347,1,1],[358,51,55,46],[382,75,69,65],[414,85,78,72],[477,98,84,71],[538,103,89,89],[595,116,99,111],[600,108,90,106],[601,1,1]]);
- if(!girl)volume(body,[[537,1,1,1,-95,53],[548,31,18,25,-97,54],[584,37,28,31,-96,59],[619,35,23,30,-96,59],[627,1,1,1,-96,56]]);
+ if(!girl&&!local)volume(body,[[537,1,1,1,-95,53],[548,31,18,25,-97,54],[584,37,28,31,-96,59],[619,35,23,30,-96,59],[627,1,1,1,-96,56]]);
  const limbs=[];
  for(let d of [-1,1]){
    const sleeve=attach(actor,78*d,412,1);limbs.push(sleeve);
@@ -96,6 +113,17 @@ function silkToys(T,group,actor,girl){
    solid(sleeve,0xffbc8a,-d*8,-136,10,11,15,10);
  }
  const [hand,arm]=limbs;
+ if(local){
+   body.scale.set(1.16,.788,1.13);
+   head.position.y=1.304;head.scale.setScalar(girl?1.17:1.025);
+   for(const leg of legs){
+     leg.position.y=.38;leg.scale.set(1.03,.79,1.05);
+   }
+   for(const a of limbs){
+     a.position.y=.874;a.position.x*=1.34;a.scale.set(1.06,1.17,1.08)
+   }
+   return {head,body,arms:limbs,legs}
+ }
  const rod=(p,x,y,z,length,rad,color)=>{
    const m=new T.Mesh(new T.CylinderGeometry(rad*scale,rad*scale,length*scale,10),new T.MeshBasicMaterial({color}));p.add(m);m.position.set(x*scale,y*scale,z*scale);return m
  };

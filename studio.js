@@ -3,11 +3,11 @@ const studio=$('#studio'),direction=$('#direction');
 let feature='',began=0,wishWords='',showTimer,postFrame=null,verse=0,former=null;
 function openSheet(id,title){
  clearInput();
- for(const s of ['program','paper','wishForm'])$('#'+s).hidden=id!==s;
+ for(const s of ['paper','wishForm'])$('#'+s).hidden=id!==s;
  $('#studioTitle').textContent=title;
  if(!studio.open)studio.showModal();studio.scrollTop=0
 }
-$('#festival').onclick=()=>openSheet('program','新春游园');
+
 studio.querySelector('.dismiss').onclick=()=>studio.close();
 studio.addEventListener('close',()=>{clearInput();lastTouch=t;stamp=performance.now();if(!feature&&!studio.open)postFrame=null});
 function cleanMode(mode){
@@ -25,7 +25,7 @@ function leaveShow(){
  if(exit==='film'){
    endTour();mode(former.walking);
    Object.assign(walk,former.walk);
-   if(walking){setFree(walk.free);walk.pos.copy(former.walk.pos);walk.pitch=former.walk.pitch}
+   if(walking){setFree(walk.free,walk.view);walk.pos.copy(former.walk.pos);walk.pitch=former.walk.pitch}
    angle=former.angle;target=former.target;zoom=former.zoom;elevation=former.elevation;former=null
  }
  wishWords='';lastTouch=t;fit()
@@ -52,7 +52,7 @@ function startActivity(id){
    walk.pitch=-.065
  }else if(id==='gala')fireworksScore()
 }
-$('#program').onclick=e=>{const button=e.target.closest('[data-feature]');if(button)startActivity(button.dataset.feature)};
+$('#festival').onclick=e=>{const button=e.target.closest('[data-feature]');if(button)startActivity(button.dataset.feature)};
 $('#wishForm').onsubmit=e=>{
  e.preventDefault();
  wishWords=$('#wishWords').value.trim().replace(/\s+/g,' ')||'愿新年，胜旧年';

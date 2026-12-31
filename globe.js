@@ -4,7 +4,7 @@ const {PI,abs,cos,sin,min,max,round,floor}=Math,TAU=2*PI,step=TAU/6;
 const clamp=(v,l=0,h=1)=>max(l,min(h,v)),mod=(x,n)=>((x%n)+n)%n;
 const art={};
 let island;
-const ready=Promise.all(['frame','toys','toys27','profile27'].map(k=>{const img=art[k]=new Image();img.src=k+'.webp';return img.decode()})).then(()=>{
+const ready=Promise.all(['frame','toys','toys27','profile27','lion'].map(k=>{const img=art[k]=new Image();img.src=k+'.webp';return img.decode()})).then(()=>{
  // Feather the static lacquer surround into the wider table.
  const layer=document.createElement('canvas');layer.width=941;layer.height=1470;
  const b=layer.getContext('2d');b.drawImage(art.frame,0,0);
@@ -40,7 +40,7 @@ function glow(x,y,r,col,a=1){
 function fit(){
  w=innerWidth;h=innerHeight;
  let d=min(2.5,devicePixelRatio,2200/max(w,h));view.width=w*d;view.height=h*d;c.setTransform(d,0,0,d,0,0);
- const footer=Math.max(h<=530?114:158,$('#guide').offsetHeight+Math.max(13,parseFloat(getComputedStyle(document.body).paddingBottom)));
+ const footer=(w<780&&h>530?67:0)+Math.max(h<=530?114:158,$('#guide').offsetHeight+Math.max(13,parseFloat(getComputedStyle(document.body).paddingBottom)));
  s=min(w/946,h/1670,max(100,h-footer-71)/1332);
  center=min(h*.5,h-footer-s*666);
  $('#guide').style.top=(center+s*666)+'px';
@@ -77,18 +77,6 @@ function burst(x,y,u,r,col){
    ball(xx,yy,.68+k.r*.34,'#fff3b7')
  }
  c.restore()
-}
-function cue(){
- if(feature)return;
- if(t<until||down||dialog.open||zoom>1.1||busy)return;
- const n=floor(t/4.6)%6;
- if(n<1||n>4)return;
- const where=n===1?seen.find(a=>a[3]==='lights'&&a[2]>80&&abs(a[0])<360)||seen.find(a=>a[3]==='lights'&&abs(a[0])<255):
-   n===2?seen.find(a=>a[3]==='pet'&&abs(a[0])<300):n===3?[0,-265]:[0,511];
- if(!where)return;
- const phase=mod(t,1.15)/1.15;
- c.save();c.globalAlpha=.8*sin(PI*phase);c.strokeStyle='#fff1bf';c.lineWidth=3;
- c.shadowBlur=6;c.shadowColor='#942e00';c.beginPath();c.arc(where[0],where[1],22+phase*56,0,TAU);c.stroke();c.restore()
 }
 function paint(time,rot=angle,intro=0){
  t=time;angle=rot;ring.rotation.y=-angle;ring.updateMatrixWorld();
@@ -165,12 +153,23 @@ function paint(time,rot=angle,intro=0){
  rim.addColorStop(0,'#ffe3c100');rim.addColorStop(.62,'#fff5dd10');rim.addColorStop(.86,'#ffe1ad56');rim.addColorStop(1,'#ffefdfb5');
  c.save();c.beginPath();c.ellipse(0,-2,448,454,0,0,TAU);c.clip();c.fillStyle=rim;c.fillRect(-460,-460,920,851);
  for(let i=0;i<3;i++){c.lineWidth=[8,2,5][i];c.strokeStyle=['#ffefe3aa','#fff8d3af','#fff1d775'][i];c.beginPath();c.arc(0,0,433-i*5,[3.71,3.57,5.22][i]+.024*sin(t*.68),[4.24,4.49,5.73][i]);c.stroke()}
- c.restore();if(!intro)cue();c.restore()
+ c.restore();c.restore()
+}
+let mapFocused=false,mapBlend=1,mapGlide=null;
+function frameTown(id){
+ clearInput();place=id??0;mapFocused=id!=null;
+ $('#actions [data-do=pet]').lastChild.nodeValue=id?'打招呼':'小羊拜年';
+ $('#actions [data-do=pet]').setAttribute('aria-label',id?'向'+stops[id].name+'打招呼':'小羊拜年');$('#overview').setAttribute('aria-pressed',String(!mapFocused));
+ const yaw=mapFocused?stops[id].a*step:0;
+ mapGlide={zoom:mapFocused?5.7:1,elevation:mapFocused?.55:homePitch};
+ target=angle+Math.atan2(sin(yaw-angle),cos(yaw-angle));
+ lastTouch=t;
+ places.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===id)))
 }
 const fingers=new Map(),dots=Array.from(document.querySelectorAll('#dots button'));
 const song=$('#song'),dialog=$('dialog'),hint=$('#hint');
 let speed=0,down=null,stamp=0,pinch=0,previous=-1,custom='',until=-1;
-const tips=['点「新春」拍照、许愿、看巡游',matchMedia('(pointer:coarse)').matches?'单指转动 · 双指缩放 · 点地名换景':'拖动转动 · 滚轮缩放 · 点地名换景','点上方「走进小镇」找人拜年','长按夜空，放一场大烟花','点下方图标，试试小机关'];
+const tips=['点水晶球进入 · 拖动看全镇',matchMedia('(pointer:coarse)').matches?'单指转动 · 双指缩放 · 点地名拉近':'拖动转动 · 滚轮缩放 · 点地名拉近','轻触水晶球，进入小镇','点「全镇」回到大地图','点下方图标，试试小机关'];
 const announce=msg=>{custom=msg;until=t+2.6;hint.textContent=msg};
 const homeWishes=[
  '愿新一年的风，吹来好消息','春天去看花，秋天去看海','愿你有长途，也有小憩','愿一桌家常饭，常常坐满人',
@@ -201,7 +200,7 @@ $('#replay').onclick=()=>{
  dialog.close();resetView();choosePlace(0);opening.show()
 };
 document.addEventListener('open-globe',()=>{
- angle=target=0;stamp=0;lastTouch=t;until=-1;nextWish=t+5.2;wishIndex=0;
+ frameTown(null);angle=target=0;zoom=1;elevation=homePitch;stamp=0;lastTouch=t;until=-1;nextWish=t+5.2;wishIndex=0;
  wish(homeWishes[0]);
  if(t>0)fire(139,-278,99)
 });
@@ -211,15 +210,16 @@ function select(n){
 }
 const places=Array.from(document.querySelectorAll('[data-place]'));
 function choosePlace(i){
- clearInput();place=i;angle=target=0;zoom=1;elevation=homePitch;lastTouch=t;previous=-1;
+ frameTown(i);previous=-1;
  walk.friend=-1;walk.greetAt=-100;petAt=-100;seen.length=0;
  places.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
  $('#actions [data-do=pet]').lastChild.nodeValue=i?'打招呼':'小羊拜年';
  $('#actions [data-do=pet]').setAttribute('aria-label',i?'向'+stops[i].name+'打招呼':'小羊拜年');
- view.ariaLabel=stops[i].title+'，拖动环绕，双指缩放，点'+stops[i].name+'拜年'
+ view.ariaLabel=stops[i].title+'，拖动环绕，双指缩放，轻触进入小镇'
 }
+$('#overview').onclick=()=>{frameTown(null);announce('全镇 · 点球体进入')};
 places.forEach((b,i)=>b.onclick=()=>{
- choosePlace(i);announce(stops[i].title+' · 点'+stops[i].name+'拜年');
+ choosePlace(i);announce(stops[i].title+' · 点水晶球进入');
  wish(['愿新年，胜旧年','愿你有闲，逛到长街收灯','愿冬日晴光，落在你的窗台','愿你等的那封信，比春天先到'][i]);
  fire(-138,-285,92);fire(179,-250,74,t+.28)
 });
@@ -255,39 +255,21 @@ function quickAction(e){
  if(dialog.open)dialog.close();
  if(kind==='pet'){
    if(!walking&&place&&btn.closest('#actions')){
-     target=round(angle/TAU)*TAU;zoom=1;elevation=homePitch;lastTouch=t;greet(place);return
+     frameTown(place);greet(place);return
    }
    if(walking)visit(0,false);
    else if(place)choosePlace(0);
-   else{zoom=1;elevation=homePitch}
+   else frameTown(0)
    greet(0);return
  }
  if(kind==='lights'&&walking)visit(1,false);
  action(kind)
 }
 $('#moves').onclick=$('#actions').onclick=quickAction;
-let musicWanted=true;
-function startMusic(e){
- if(!musicWanted||!song.paused||document.hidden||e?.target?.closest?.('#audio'))return;
- song.volume=.42;song.play().catch(()=>{})
-}
-startMusic();
-for(const event of ['click','touchend','keydown','WeixinJSBridgeReady'])document.addEventListener(event,startMusic,true);
-$('#audio').onclick=async()=>{
- musicWanted=song.paused;
- if(!song.paused)return song.pause();
- try{song.volume=.42;await song.play()}catch{announce('音乐未能加载，请重试')}
-};
-song.onplay=song.onpause=()=>{$('#audio').classList.toggle('playing',!song.paused);$('#audio').ariaLabel=song.paused?'播放音乐':'暂停音乐'};
-let wasPlaying=false;
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden){wasPlaying=!song.paused;song.pause();$('#baa').pause()}
- else if(wasPlaying)song.play().catch(()=>{})
-});
 function distance(){const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 function setZoom(z){
  if(walking)walk.magnification=clamp(z,.8,2);
- else zoom=clamp(z,.85,2.06);
+ else {mapGlide=null;zoom=clamp(z,.9,11)}
  lastTouch=t
 }
 document.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{
@@ -299,7 +281,7 @@ function dragOrigin(x,y,ms,resumed=false){
 }
 view.onpointerdown=e=>{
  view.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});lastTouch=t;
- if(fingers.size===1){speed=0;busy=false;target=angle;down=dragOrigin(e.clientX,e.clientY,e.timeStamp)}
+ if(fingers.size===1){mapGlide=null;speed=0;busy=false;target=angle;down=dragOrigin(e.clientX,e.clientY,e.timeStamp)}
  else {pinch=distance()/(walking?walk.magnification:zoom);down=null;target=angle}
 };
 view.onpointermove=e=>{
@@ -315,8 +297,8 @@ view.onpointermove=e=>{
      walk.yaw=down.yaw-dx*3/min(w,h)/walk.magnification;
      walk.pitch=clamp(down.pitch-dy*2.6/min(w,h)/walk.magnification,-1.5,1.5);return
    }
-   elevation=clamp(down.el+dy/s*.00295/zoom,-.045,1.54);
-   let next=down.a-dx/s*PI/827/zoom;speed=clamp((next-angle)*1000/max(12,e.timeStamp-down.ms),-3,3);down.ms=e.timeStamp;angle=target=next
+   elevation=clamp(down.el+dy/s*.00295/Math.sqrt(zoom),.11,1.54);
+   let next=down.a-dx/s*PI/827/Math.sqrt(zoom);speed=clamp((next-angle)*1000/max(12,e.timeStamp-down.ms),-3,3);down.ms=e.timeStamp;angle=target=next
  }
 };
 view.onpointerup=e=>{
@@ -338,11 +320,8 @@ view.onpointerup=e=>{
  }
  if(Math.hypot(dx,dy)<8){
    let x=(e.clientX-w/2)/s,y=(e.clientY-center)/s+13;
-   if(y>386&&y<648&&abs(x)<398)action('snow');
-   else if(x*x+y*y<465**2){
-     const hit=seen.slice().reverse().find(a=>Math.hypot(x-a[0],y-a[1])<a[2]);
-     action(hit?hit[3]:y<30?'fire':'snow',x,y,119+clamp((t-down.time)*1.45)*107)
-   }
+   if(x*x+y*y<465**2)enterTown();
+   else if(y>386&&y<648&&abs(x)<398)action('snow')
  }else {if(e.timeStamp-down.ms>90)speed=0;target=angle+speed*.095;}
  down=null;lastTouch=t
 };
@@ -350,7 +329,7 @@ view.onpointercancel=()=>{fingers.clear();down=null;target=angle};
 view.onwheel=e=>{
  e.preventDefault();lastTouch=t;
  if(walking)moveWalk(0,clamp(-e.deltaY*.003,-.65,.65),0);
- else zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.85,2.06)
+ else setZoom(zoom*Math.exp(-e.deltaY*.0012))
 };
 addEventListener('keydown',e=>{
  if(dialog.open||opening.active||studio.open)return;
@@ -370,14 +349,19 @@ function loop(now){
  if(opening.active||studio.open||document.hidden){requestAnimationFrame(loop);return}
  let dt=min(.06,(now-stamp)*.001);stamp=now;t+=dt;
  if(!walking&&!fingers.size&&!dialog.open){
-   if(!feature&&t-lastTouch>9&&!busy&&abs(zoom-1)<.005&&abs(elevation-homePitch)<.005)target+=dt*.124;
-   angle+=(target-angle)*(1-Math.exp(-dt*6.5))
+   const rate=1-Math.exp(-dt*3.1);
+   mapBlend=rate;
+   if(mapGlide){
+     zoom+=(mapGlide.zoom-zoom)*rate;
+     elevation+=(mapGlide.elevation-elevation)*rate
+   }
+   angle+=clamp((target-angle)*rate,-dt*1.32,dt*1.32)
   }
  sparks=sparks.filter(a=>t-a[2]<2.5);
  if(!fired&&Date.now()>=year)celebrate();
  if(walking){renderWalk(dt);overlayShow();requestAnimationFrame(loop);return}
  if(t>=nextWish&&!dialog.open)advanceWish();
- $('#reset').hidden=abs(elevation-homePitch)<.005&&abs(zoom-1)<.005;
+ $('#reset').hidden=true;
  paint(t);overlayShow();
  const index=mod(round(angle/step),6);
  if(previous!==index){previous=index;dots.forEach((b,i)=>b.classList.toggle('active',i===index))}

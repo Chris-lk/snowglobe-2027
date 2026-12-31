@@ -26,8 +26,12 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
      v.root.scale.setScalar(height);v.line=line;cast.push(v);
      beats.push(time=>{
        const speaking=Math.max(0,sin(time*1.82+x*4));
-       v.root.rotation.y=yaw*(time<v.until?0:1)+.095*sin(time*1.62+x*5);
-       if(time<v.until)v.arms[0].rotation.z=-2.2+.28*sin(time*9);else v.arms[0].rotation.z=-.25;
+       const greet=Math.max(0,Math.min(1,(v.until-time)*3,(time+2.7-v.until)*3));
+       v.root.rotation.y=yaw*(1-greet)+.052*sin(time*1.62+x*5);
+       v.head.rotation.x+=.16*(1-greet)+.077*speaking;
+       v.head.rotation.y+=.12*sin(time*1.26+x);
+       v.arms[0].rotation.x=-.33;
+       v.arms[0].rotation.z=-.25+greet*(-1.94+.23*sin(time*8));
        v.root.rotation.x=.046*speaking;
        v.arms[1].rotation.x=-1.18+.36*sin(time*3+x)
      });return v
@@ -84,25 +88,20 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
      for(const d of [-1,0,1]){
        const v=player(d*.91,d?-.04:-.91,d<0?.78:1,-d*1.24,'添一双筷子，一起吃年夜饭。');
        cyl(props,wood,d*.91,.23,d?-.04:-.91,.238,.46);
-       v.root.position.y=.262;
+       v.root.position.y=.47-.38*v.root.scale.x;
+       for(const leg of v.legs)leg.rotation.x=-1.26;
        const cup=group(v.arms[d<0?1:0],0,-.485,.03);cyl(cup,ice,0,0,0,.064,.128);batch(cup);
-       beats.push(time=>{v.arms[d<0?1:0].rotation.x=-1.68-.42*sin(2*time+d);v.root.rotation.x=.045*sin(2*time+d)})
+       beats.push(time=>{const sip=Math.max(0,cos(time*1.28+d*2.09))**2;
+         const arm=v.arms[d<0?1:0];arm.rotation.x=-1.32-.99*sip;
+         cup.rotation.x=-arm.rotation.x-.41*sip;
+         v.head.rotation.y=.21*sin(time*1.28+d);
+         v.root.rotation.x=.049-.11*sip})
      }
    }else{
      const v=player(0,id===84?.07:-.1,1.033,0,({12:'刚包的饺子，趁热吃。',24:'刚刚熬好的糖，尝一颗吧！',72:'挑一盏花灯，把春天带回去。',84:'送你一个福，带回去贴在门上。'})[id]);
      box(props,wood,0,.394,.568,2.52,.786,.65);box(props,0xcc8742,0,.807,.568,2.64,.078,.707);
-     if(id===12||id===84){
-       const elder=group(v.root);
-       orb(elder,0xd4cac6,0,1.65,-.068,.456,.27,.433);
-       if(id===12)orb(elder,0xece2dc,0,1.854,-.18,.164);
-       for(let d of [-1,1]){
-         if(id===84)orb(elder,ice,d*.071,1.145,.414,.102,.042,.032).rotation.z=-.28*d;
-         part(elder,new T.TorusGeometry(.099,.009,6,24),wood,d*.15,1.289,.472,1,1,1)
-       }
-       beam(elder,wood,[-.05,1.3,.47],[.05,1.3,.47],.011);batch(elder)
-     }
      if(id===12){
-       const dough=group(stall,0,.948,.57);orb(dough,ice,0,0,0,.136,.066,.089);batch(dough);
+       const dough=group(stall,0,.948,.464);orb(dough,ice,0,0,0,.136,.066,.089);batch(dough);
        for(let j=0;j<10;j++){
          const x=j%2?.74:-.74,z=.337+.108*Math.floor(j/2);
          orb(props,ice,x,.916,z,.118,.067,.047);
@@ -111,7 +110,7 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
        beats.push(time=>{
          const f=.5+.5*cos(time*3);
          dough.scale.set(1-f*.25,1+f*.61,1);
-         for(let d of [-1,1]){const arm=v.arms[d>0?1:0];arm.rotation.order='ZXY';arm.rotation.set(-1.55,0,0);arm.rotation.y=-d*(.38+.28*f)}
+         for(let d of [-1,1]){const arm=v.arms[d>0?1:0];arm.rotation.order='YXZ';arm.rotation.set(-1.61-.09*f,-d*(.39+.21*f),0);arm.scale.y=1.47+.08*f;v.head.rotation.x+=.1*f}
        })
      }
      if(id===24){
@@ -123,7 +122,7 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
          cyl(props,wood,-.91+.123*j,1.083,.5,.012,.532);
          for(let k=0;k<3;k++)orb(props,red,-.91+.123*j,1.146+.122*k,.5,.066)
        }
-       beats.push(time=>{v.arms[1].rotation.x=-2.09+.32*sin(time*2);v.arms[1].rotation.z=.12})
+       beats.push(time=>{const dip=.5+.5*cos(time*1.63);v.arms[1].rotation.x=-2.47+.99*dip;v.arms[1].rotation.z=.12;stick.rotation.x=.96-.87*dip;stick.rotation.y=time*2;v.head.rotation.x+=dip*.12})
      }
      if(id===84){
        v.root.scale.setScalar(1.08);
@@ -137,7 +136,7 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
        plaque.position.set(0,.91,.997);plaque.rotation.x=-.45;stall.add(plaque);
        const paths=[[[44,27],[65,43]],[[25,77],[82,70],[56,113],[15,158]],[[57,111],[53,228]],[[66,123],[88,152]],[[106,36],[222,31]],[[122,64],[125,105]],[[122,64],[208,60],[205,106]],[[125,105],[207,103]],[[105,134],[108,226]],[[105,134],[221,130],[217,223]],[[162,133],[161,219]],[[111,177],[217,174]],[[110,220],[217,220]]];
        const brush=group(stall);cyl(brush,wood,0,.201,0,.017,.385);orb(brush,ink,0,.029,0,.021,.041,.021);batch(brush);
-       brush.rotation.z=-.58;brush.rotation.x=.24;
+       brush.rotation.z=-.58;brush.rotation.x=-.96;
        cyl(props,ink,.78,.896,.58,.162,.097);
        let lastFrame=-1;
        beats.push(time=>{
@@ -162,7 +161,13 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
          const p=(128-y)*.0022;
          brush.position.set((x-128)*.0022,.91+p*.9,1.01-p*.435);
          if(f>4)brush.position.lerp(new T.Vector3(.74,.938,.56),Math.min(1,(f-4)*2));
-         v.arms[1].rotation.order='YXZ';v.arms[1].rotation.x=-1.89-p*1.5;v.arms[1].rotation.y=brush.position.x-.34
+         const arm=v.arms[1];
+         const grip=brush.localToWorld(new T.Vector3(0,.31,0));
+         const target=v.root.worldToLocal(grip).sub(arm.position);
+         arm.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),target.clone().normalize());
+         arm.scale.y=Math.min(1.85,target.length()/.368);
+         v.head.rotation.y=brush.position.x*.52;
+         v.head.rotation.x=.28-p*.32
        })
      }
      if(id===72){
@@ -197,8 +202,14 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
  return (time,camera)=>{
    for(const {stall,beats,cast} of stages){
      const e=stall.matrixWorld.elements;
-     stall.visible=e[12]===0&&e[14]===0||Math.hypot(camera.position.x-e[12],camera.position.z-e[14])<15;
-     if(stall.visible)for(const tick of beats)tick(time)
+     stall.visible=camera.userData.map||e[12]===0&&e[14]===0||Math.hypot(camera.position.x-e[12],camera.position.z-e[14])<15;
+     if(stall.visible){
+       for(const tick of beats)tick(time);
+       for(const v of cast)if(time<v.until){
+         const k=Math.min(1,(v.until-time)*3,(time+2.7-v.until)*3);
+         v.arms[0].rotation.set(-.22,0,-.3-k*(1.84+.23*sin(time*8)))
+       }
+     }
    }
  }
 }
@@ -263,22 +274,10 @@ function landscape({T,world,group,orb,beam,box,cyl,batch,step,pool,point,actors}
    const mist=new T.Sprite(new T.SpriteMaterial({map:fogTexture,color:0xffecde,opacity:.16,depthWrite:false}));
    mist.scale.set(5.8,.63,1);mist.position.set(0,.17,-12.77-j*.53);world.add(mist);wakes.push(mist)
  }
- // A translucent reflected silhouette is confined to the frozen surface.
- const lakeGroup=group(world,0,0,0,3*step),mirror=group(lakeGroup,0,.026,14.4);
- const reflection=actors[1].actor.clone();
- reflection.traverse(node=>{
-   if(!node.isMesh)return;
-   node.material=node.material.clone();node.material.transparent=true;node.material.opacity=.31;
-   node.material.depthWrite=false;node.material.side=T.FrontSide
- });
- reflection.position.set(0,0,0);reflection.scale.set(1,.019,1);reflection.rotation.x=Math.PI/2;
- mirror.add(reflection);
  for(let k of [-1,1])for(let j=0;j<13;j++)box(scenery,0xffbd65,k*1.44+.04*sin(j),.028,-14.1-j*.072,.08+.124*cos(j)**2,.006,.033,true);
  batch(scenery);
  return (time,camera)=>{
-   mirror.visible=camera.position.z<-5;
-   if(mirror.visible)mirror.scale.x=1+.028*sin(time*3);
-   wakes.forEach((m,i)=>{m.visible=mirror.visible;m.position.x=3.4*sin(time*.19+i*2.41)});
+   wakes.forEach((m,i)=>{m.visible=camera.position.z<-5||camera.userData.map;m.position.x=3.4*sin(time*.19+i*2.41)});
    const near=camera.position.x<-4&&camera.position.z>0;
    petals.forEach((p,j)=>{
      p.visible=near;if(!near)return;

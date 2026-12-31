@@ -67,12 +67,12 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
      if(time-showAt[id]<3)vendor.arms[0].rotation.z=-2.2+.37*sin(time*10)
    })
  }
- function mask(base,lion){
-   const face=group(base),jaw=group(base,0,-.22,.26),color=lion?red:gold;
+ function mask(base){
+   const face=group(base),jaw=group(base,0,-.22,.26),color=gold;
    orb(face,color,0,.08,0,.61,.53,.53);
    for(let k=0;k<18;k++){
      const a=k*PI/9;
-     orb(face,lion?fur:red,.59*sin(a),.1+.48*cos(a),-.05,.162)
+     orb(face,red,.59*sin(a),.1+.48*cos(a),-.05,.162)
    }
    for(let d of [-1,1]){
      const x=d*.318;
@@ -81,9 +81,8 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
      orb(face,jade,x,.16,.55,.159,.157,.058);
      orb(face,black,x,.16,.59,.112,.118,.03);
      orb(face,0xffffff,x-.048,.21,.615,.04,.044,.024,true);
-     for(let j=0;j<5;j++)orb(face,lion?fur:red,d*(.121+.114*j),.36+.073*sin(j*.94),.51,.095);
-     if(lion)orb(face,gold,d*.58,.43,-.06,.19,.21,.097);
-     else{
+     for(let j=0;j<5;j++)orb(face,red,d*(.121+.114*j),.36+.073*sin(j*.94),.51,.095);
+     {
        beam(face,gold,[x,.42,0],[d*.51,.99,-.19],.056,true);
        beam(face,gold,[d*.43,.73,-.1],[d*.74,.87,-.11],.048,true);
        beam(face,light,[d*.24,-.13,.65],[d*.94,.08,.71],.022,true)
@@ -91,51 +90,27 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
      orb(face,black,d*.13,-.1,.761,.063,.045,.038);
      part(face,coneGeo,fur,d*.265,-.232,.7,.066,.168,.065).rotation.z=PI;
    }
-   orb(face,lion?red:jade,0,-.112,.563,.39,.152,.222);
+   orb(face,jade,0,-.112,.563,.39,.152,.222);
    orb(face,gold,0,.496,.38,.162);
    orb(face,jade,0,.495,.506,.094);
    orb(jaw,red,0,-.11,.261,.36,.098,.24);
-   for(let j=-4;j<=4;j++)cyl(jaw,lion?fur:gold,j*.068,-.27,.31,.039,.31-.037*Math.abs(j));
-   if(lion){
-     for(let d of [-1,1]){
-       for(let j=0;j<10;j++){
-         orb(face,j%2?fur:0xffdeae,d*(.083+j*.059),.346+.092*sin(j*.44),.553,.058);
-         orb(face,fur,d*(.053+j*.051),-.169+.029*sin(j*.67),.726-j*.014,.048)
-       }
-       for(let j=0;j<8;j++)orb(face,gold,d*.318+.227*sin(j*PI/4),.16+.226*cos(j*PI/4),.502,.023,true);
-       orb(face,red,d*.575,.429,.026,.133,.149,.053)
-     }
-   }
-   if(lion){
-     for(const d of [-1,1]){
-       const lid=group(base,d*.318,.16,.646);
-       orb(lid,red,0,0,0,.255,.21,.031);
-       orb(lid,fur,0,-.125,.012,.25,.082,.042);batch(lid);
-       beats.push(time=>{lid.scale.y=Math.max(.001,1-Math.abs(time%4-1.5)*6);lid.visible=lid.scale.y>.005})
-     }
-   }
+   for(let j=-4;j<=4;j++)cyl(jaw,gold,j*.068,-.27,.31,.039,.31-.037*Math.abs(j));
    batch(face);batch(jaw);return jaw
  }
  function dance(id,base){
-   const lion=id===64,puppet=group(base),head=group(puppet),jaw=mask(head,lion);
-   const count=lion?5:14,train=[];
+   const puppet=group(base),head=group(puppet),jaw=mask(head);
+   const count=14,train=[];
    for(let j=0;j<count;j++){
-     const segment=group(puppet),size=lion?.47:.31-j*.008;
+     const segment=group(puppet),size=.31-j*.008;
      orb(segment,j%2?red:0xe53e12,0,0,0,size,size,size);
      cyl(segment,gold,0,0,0,size*1.02,.069,true).rotation.z=PI/2;
-     if(!lion)part(segment,coneGeo,gold,0,size,0,.079,.22,.089,true);
-     else for(let k=-2;k<=2;k++)orb(segment,fur,k*.16,-.24,.19,.119);
-     if(lion)for(let n=0;n<9;n++){
-       const a=n*PI/4;orb(segment,gold,.39*sin(a),.06+.13*cos(2*a),.36*cos(a),.043)
-     }
+     part(segment,coneGeo,gold,0,size,0,.079,.22,.089,true);
      batch(segment);train.push(segment)
    }
    const legs=[];
    for(let j=0;j<4;j++){
      const leg=group(puppet);
-     if(lion){cyl(leg,red,0,.325,0,.122,.52);orb(leg,fur,0,.18,0,.147,.107,.145);
-     orb(leg,gold,0,.1,.072,.142,.098,.193)}
-     if(!lion){
+     {
        beam(leg,wood,[.174,.38,.152],[.235,1.46,.04],.023);
        for(const d of [-1,1]){
          cyl(leg,black,d*.083,.172,0,.064,.196);
@@ -154,11 +129,11 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
      }
      batch(leg);legs.push(leg)
    }
-   if(!lion)head.scale.setScalar(.76);
+   head.scale.setScalar(.76);
    shadow(base,0,0,4.16,1.6,.032);
    mark(head,id,0,0,0,1.04);mark(base,id,0,1.19,0,1.5);
    point(id/16,0,14.45,1.62,2.1);
-   if(!lion){
+   {
      // Keep the stage show available while the lantern troupe follows the promenade.
      const parade=group(world),float=puppet.clone();parade.add(float);
      float.scale.setScalar(.68);
@@ -183,22 +158,19 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
      head.rotation.y=.28*sin(u);head.rotation.z=.135*sin(u+.4);
      head.rotation.x=.1+.19*sin(time*speed);
      jaw.rotation.x=.24+.23*sin(time*speed*2);
-     if(!lion){base.position.x=1.08*sin(time*.46);base.position.z=14.45+.91*sin(time*.72);base.rotation.y=.21*cos(time*.46)}
-     if(lion){
-       head.position.set(.29*sin(u),1.39+.17*cos(u)+.09*sin(time*speed),.52);
-       train.forEach((s,j)=>s.position.set(.29*sin(u-j*.24),.86+.08*cos(u-j*.3),.24-j*.239))
-     }else{
+     {base.position.x=1.08*sin(time*.46);base.position.z=14.45+.91*sin(time*.72);base.rotation.y=.21*cos(time*.46)}
+     {
        head.position.set(-1.19+.18*cos(u),1.52+.29*sin(u),.19);
        train.forEach((s,j)=>s.position.set(-1.12+j*.211,1.54+.32*sin(u-j*.51),-.04+.15*cos(u-j*.51)))
      }
      legs.forEach((leg,j)=>{
-       leg.position.set(lion?(j%2?.26:-.26):-1.12+j*.69,.056*Math.max(0,sin(u*2+j*PI)),lion?(j<2?.21:-.68):0)
+       leg.position.set(-1.12+j*.69,.056*Math.max(0,sin(u*2+j*PI)),0)
      })
    })
  }
  for(const id of [8,32,64,88]){
    const base=group(world,0,0,0,id*step/16),spot=group(base,0,0,14.45);
-   if(id===8||id===88)booth(id,spot);else dance(id,spot)
+   if(id===8||id===88)booth(id,spot);else if(id===64){newYearLion({T,base:spot,group,shadow,mark,beats});point(4,0,14.45,1.62,2.1)}else dance(id,spot)
  }
  const lake=group(world,0,0,0,3*step);
  for(let j=0;j<10;j++){
@@ -208,7 +180,7 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
      orb(petal,k%2?0xff8051:0xff3249,0,.086,.137,.087,.068,.153,true).rotation.x=-.44
    }
    cyl(float,gold,0,.124,0,.1,.15,true);orb(float,0xfff2a9,0,.257,0,.046,.103,.046,true);
-   batch(float);mark(float,48,0,.12,0,.31);
+   batch(float);float.traverse(o=>o.layers.enable(1));mark(float,48,0,.12,0,.31);
    beats.push(time=>{
      const d=j%2?1:-1,f=(time*.031+j*.317)%1;
      float.position.set(d*(.43+.83*sin(PI*f)+.09*cos(time*.9+j)),.043,17.61-6.63*f);

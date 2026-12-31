@@ -44,6 +44,19 @@ function makeKeepsakes({T,group,plush,orb,cyl,beam,part,coneGeo,batch,box}){
    plush(head,teal,0,.323,-.022,.532,.289,.497);
    for(let n=0;n<30;n++)plush(head,teal,.473*Math.sin(n*pi/15),.191,.419*Math.cos(n*pi/15),.076,.104,.077);
    plush(head,ivory,0,.652,0,.13);
+   for(let j=0;j<32;j++){
+     const a=j*pi/16;
+     for(let k=0;k<4;k++){
+       const h=.324+.049*k,r=Math.sqrt(1-((h-.323)/.289)**2);
+       orb(head,(j+k)%4?0x1b6968:0xffca66,.53*r*Math.sin(a),h,.496*r*Math.cos(a)-.022,.019,.034,.019).rotation.z=(k%2?.37:-.37)
+     }
+     orb(head,ivory,.106*Math.sin(a),.656+.044*Math.sin(j*2.4),.106*Math.cos(a),.043)
+   }
+   for(let j=0;j<24;j++){
+     const a=j*pi/12;
+     orb(body,j%3?gold:ivory,.403*Math.sin(a),.993,.347*Math.cos(a),.012,.087,.012)
+   }
+   for(let j=0;j<5;j++)beam(body,ivory,[-.331+j*.036,.65,.334],[-.36+j*.037,.558,.347],.012);
    plum(head,.19,.229,.463,.069);
    return {body,head,eyes,hand,arm}
  }

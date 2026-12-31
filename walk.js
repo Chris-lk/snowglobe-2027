@@ -1,7 +1,7 @@
 'use strict';
-const homePitch=Math.atan2(8.7-1.72,17.4);
+const homePitch=0.76;
 let elevation=homePitch,walking=false;
-const walk={friend:-1,greetAt:-100,pos:new THREE.Vector3(),yaw:0,pitch:0,magnification:1,w:0,h:0};
+const walk={view:'first',stride:0,phase:0,wave:-20,friend:-1,greetAt:-100,pos:new THREE.Vector3(),yaw:0,pitch:0,magnification:1,w:0,h:0};
 const pad=$('#pad'),knob=$('#pad span'),keys=new Set(),sticks={x:0,y:0,up:0};
 function clearInput(){
  keys.clear();sticks.x=sticks.y=sticks.up=0;knob.style.transform='';
@@ -17,7 +17,7 @@ function mode(value){
  sparks.length=0
 }
 const perspective=$('#perspective');
-function setFree(free){
+function setFree(free,viewMode=free?'free':'first'){
  endTour();
  clearInput();
  if(!free){
@@ -25,20 +25,17 @@ function setFree(free){
    walk.pos.y=1.44;walk.pitch=-.095
  }
  walk.free=free;$('#lift').hidden=!free;
- perspective.textContent=(free?'自由视角':'人物视角')+' ⇄';
- perspective.setAttribute('aria-pressed',String(free));
- perspective.title=free?'切换到人物视角':'切换到自由视角'
+ walk.view=viewMode;
+ for(const b of perspective.children)b.setAttribute('aria-pressed',String(b.dataset.view===viewMode))
 }
-perspective.onclick=()=>setFree(!walk.free);
+perspective.onclick=e=>{
+ const v=e.target.dataset.view;if(!v)return;
+ setFree(v==='free',v);walk.magnification=1
+};
 function enterTown(){
  if(!island)return;
  mode(true);setFree(false);walk.yaw=angle;walk.pitch=-.082;walk.magnification=1;walk.greetAt=-100;
- if(place){visit(place);return}
- // Some headings point right through a cottage. Start in the first clear space.
- for(let r=9.34;r>=5.4;r-=.12){
-   walk.pos.set(r*sin(angle),1.44,r*cos(angle));
-   if(allowed(walk.pos.x,walk.pos.y,walk.pos.z))break
- }
+ visit(place,false);
  announce(matchMedia('(pointer:coarse)').matches?'拖动看四周，摇杆移动':'拖动看四周，WASD 移动')
 }
 const travel=Array.from(document.querySelectorAll('#travel button')),greeting=$('#greet');
@@ -56,6 +53,7 @@ function visit(id,hello=true){
  clearInput();walk.greetAt=-100;if(hello)wish(nextGreeting(id))
 }
 function greet(id){
+ walk.wave=t;
  if(id===0)action('pet');
  else wish(nextGreeting(id));
  walk.friend=id;walk.greetAt=t
@@ -63,7 +61,7 @@ function greet(id){
 travel.forEach((b,i)=>b.onclick=()=>visit(i));
 greeting.onclick=()=>{if(nearby>=0)greet(nearby)};
 function resetView(){
- mode(false);choosePlace(place);
+ mode(false);frameTown(null);
  announce('上下左右拖动，自由环绕')
 }
 $('#enter').onclick=enterTown;$('#reset').onclick=resetView;
@@ -142,6 +140,7 @@ function walkTap(x,y,hold){
  else action('snow')
 }
 function helloLocal(i){
+ walk.wave=t;
  const who=island.locals[i];if(who.shop){touchFair(who.shop);return}who.until=t+2.7;
  if(who.job==='lamp'||who.job==='hang')lampAt=t;
  if(who.job==='crackers')who.lit=t;
@@ -209,40 +208,70 @@ function joinCircuit(){
  }
 }
 tourButton.onclick=()=>{
+ if(tour?.held){
+   tour.route.shift();
+   if(!tour.route.length){endTour();announce('环游一圈，四季平安');return}
+   tour.wait=0;tour.held=false;tour.rate=tour.pace=0;until=captionEnd=-1;
+   tourButton.textContent='停止逛街';return
+ }
  if(tour){endTour();return}
  if(walk.free&&!allowed(walk.pos.x,1.44,walk.pos.z)){announce('请先移到空地再出发');return}
  const route=joinCircuit();
  if(!route){announce('走到路边再试试');return}
- setFree(false);walk.magnification=1;until=captionEnd=-1;
+ setFree(false,walk.view==='follow'?'follow':'first');walk.magnification=1;until=captionEnd=-1;
+ if(feature!=='film'){
+   const here=route.findIndex(v=>v.stop===nearby);
+   if(here>=0&&Math.hypot(walk.pos.x-route[here].x,walk.pos.z-route[here].z)<1)route.splice(0,here+1)
+ }
  tour={route,wait:0,stuck:0};tourButton.textContent='停止逛街';tourButton.setAttribute('aria-pressed','true')
 };
 function stroll(dt){
+ if(tour.held)return;
  const v=tour.route[0],p=walk.pos;
  const dx=v.x-p.x,dz=v.z-p.z,d=Math.hypot(dx,dz);
  const pause=v.stop!==undefined||v.fair||v.street;
- const facing=d<.075&&pause?(v.street?v.street*TAU/96+PI:v.fair?v.fair*TAU/96:stops[v.stop].a*step):Math.atan2(-dx,-dz);
- const diff=facing-walk.yaw;
- const turn=Math.atan2(sin(diff),cos(diff));
- if(feature==='film'){
-   const focus=d<.075&&pause;
-   walk.yaw+=clamp(turn*(1-Math.exp(-dt*4)),-dt*1.62,dt*1.62);
-   walk.pitch+=((focus?-.094:-.022)-walk.pitch)*(1-Math.exp(-dt*2));
-   walk.magnification+=((focus?1.035:.865)-walk.magnification)*(1-Math.exp(-dt*1.25))
- }else walk.yaw+=clamp(turn,-dt*2.55,dt*2.55);
+ // Look past short waypoints so that grid steps do not cause zigzag panning.
+ let look=v;
+ for(let j=1;j<tour.route.length&&Math.hypot(look.x-p.x,look.z-p.z)<3.6;j++){
+   if(look.stop!==undefined||look.street||look.fair)break;
+   look=tour.route[j]
+ }
+ const focus=pause&&d<.075;
+ const a=look.street?look.street*TAU/96+PI:look.fair?look.fair*TAU/96:look.stop!==undefined?stops[look.stop].a*step:null;
+ let facing=Math.atan2(p.x-look.x,p.z-look.z);
+ if(a!==null){
+   const blend=clamp(1-Math.hypot(look.x-p.x,look.z-p.z)/3.6);
+   facing+=Math.atan2(sin(a-facing),cos(a-facing))*blend*blend*(3-2*blend)
+ }
+ const diff=facing-walk.yaw,turn=Math.atan2(sin(diff),cos(diff));
+ const limit=feature==='film'?.43:.48;
+ const desired=clamp(turn*1.45,-limit,limit);
+ const rate=tour.rate=(tour.rate||0)+(desired-(tour.rate||0))*(1-Math.exp(-dt*5.5));
+ walk.yaw+=rate*dt;
+ walk.pitch+=((focus?-.092:-.055)-walk.pitch)*(1-Math.exp(-dt*.95));
+ if(feature==='film')walk.magnification+=((focus?1.012:.94)-walk.magnification)*(1-Math.exp(-dt*.84));
  if(d<.075){
    if(pause){
+     if(abs(turn)>.12)return;
      if(!tour.wait){
-       tour.wait=t+(v.fair?4.5:3.65);
+       tour.wait=t+(v.fair||v.street?9:7);
+       if(feature!=='film'&&tour.route.length>1){
+         tour.held=true;
+         tourButton.textContent='继续下一站'
+       }
        if(t>=captionEnd)announce(v.street?streetScenes[v.street]:v.fair?fairStops[v.fair]+' · 点一下集福':stops[v.stop].title+' · '+['桥边听爆竹','长街挂彩灯','点莲花灯集福','梅下点灯'][v.stop])
      }
-     if(t<tour.wait)return
+     if(tour.held||feature==='film'&&t<tour.wait)return
    }
+   if(pause)tour.pace=0;
    tour.wait=0;tour.route.shift();
    if(!tour.route.length){endTour();announce('环游一圈，四季平安')}
    return
  }
- if(cos(diff)<.5)return;
- const stride=min(d,dt*2.65),x=p.x,z=p.z;
+ if(abs(turn)>1.13)return;
+ const speed=1.55*clamp(1.3-abs(turn),.25,1);
+ tour.pace=(tour.pace||0)+(speed-(tour.pace||0))*(1-Math.exp(-dt*2.4));
+ const stride=min(d,dt*tour.pace),x=p.x,z=p.z;
  moveWalk((dx*cos(walk.yaw)-dz*sin(walk.yaw))*stride/d,(-dx*sin(walk.yaw)-dz*cos(walk.yaw))*stride/d,0);
  tour.stuck=Math.hypot(x-p.x,z-p.z)<stride*.25?tour.stuck+dt:0;
  if(tour.stuck>1){endTour();announce('前面有人，挪几步再出发吧')}
@@ -250,12 +279,13 @@ function stroll(dt){
 pad.addEventListener('pointerdown',endTour);
 view.addEventListener('pointerdown',()=>{if(!tour?.wait)endTour()});
 view.addEventListener('pointermove',e=>{
- if(tour&&fingers.has(e.pointerId)&&(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5))endTour()
+ if(tour&&!tour.held&&fingers.has(e.pointerId)&&(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5))endTour()
 });
-view.addEventListener('wheel',endTour);
+view.addEventListener('wheel',()=>{if(!tour?.held)endTour()});
 const key=(...codes)=>Number(codes.some(k=>keys.has(k)));
 function renderWalk(dt){
  walk.w=w;walk.h=h;
+ const startX=walk.pos.x,startZ=walk.pos.z;
  if(!dialog.open){
    const dx=sticks.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),dz=sticks.y+key('KeyW','ArrowUp')-key('KeyS','ArrowDown');
    let d=dt*(walk.free?4.1:1.85)/max(1,Math.hypot(dx,dz));
@@ -263,6 +293,9 @@ function renderWalk(dt){
    if(tour)stroll(dt);
    else moveWalk(dx*d,dz*d,(sticks.up+key('KeyE')-key('KeyQ'))*dt*1.86)
  }
+ const motion=Math.hypot(startX-walk.pos.x,startZ-walk.pos.z);
+ walk.stride+=(Math.min(1,motion/Math.max(.001,1.55*dt))-walk.stride)*(1-Math.exp(-dt*12));
+ walk.phase+=motion*5.3;
  const sky=c.createLinearGradient(0,0,0,h);
  sky.addColorStop(0,'#031126');sky.addColorStop(.55,'#174465');sky.addColorStop(1,'#f58a50');
  c.fillStyle=sky;c.fillRect(0,0,w,h);
@@ -296,7 +329,7 @@ function renderWalk(dt){
  circuitMap();
  greeting.hidden=near<0||t<captionEnd;
  $('#caption').classList.toggle('wish',t<captionEnd&&t<until);
- const msg=t<until?custom:tour?'沿环路赏灯 · 拖动接手':(matchMedia('(pointer:coarse)').matches?'摇杆移动':'WASD 移动')+' · 拖动转头 · '+(walk.free?'自由升降':'点居民拜年');
+ const msg=t<until?custom:tour?.held?'已停靠 · 可转动视角或点居民':tour?'沿环路赏灯 · 拖动接手':(matchMedia('(pointer:coarse)').matches?'摇杆移动':'WASD 移动')+' · 拖动转头 · '+(walk.free?'自由升降':'点居民拜年');
  if($('#caption').textContent!==msg)$('#caption').textContent=msg
 }
 ready.then(()=>{obstacles.push(...island.walls);opening.unlock(paint);requestAnimationFrame(loop)}).catch(e=>{
