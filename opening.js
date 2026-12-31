@@ -87,8 +87,8 @@ const opening=(()=>{
    previous=ms;
    if(!loaded&&elapsed>8.7&&elapsed<10.05)elapsed=8.7;
    const time=reduced.matches?10.1:elapsed;
-   skip.hidden=time>=10.05&&loaded;
-   if(skip.hidden&&loaded&&!leaving){if(reduced.matches){finish();return}leaving=ms}
+   skip.hidden=waiting||time>=10.05&&loaded;
+   if(time>=10.05&&loaded&&!leaving){if(reduced.matches){finish();return}leaving=ms}
    const progress=leaving?min(1,max(0,(ms-leaving)/1100)):0;
    if(progress>=1){finish();return}
    paint(time,progress);
@@ -107,7 +107,7 @@ const opening=(()=>{
    active=false;cancelAnimationFrame(frame);card.hidden=true;document.body.classList.remove('opening');
    document.dispatchEvent(new Event('open-globe'))
  }
- skip.onclick=()=>{if(loaded)finish();else if(waiting&&!window.showCard27&&location.protocol!=='file:')location.href='lite.html';else if(waiting&&window.showCard27)showCard27('小镇加载中');else{waiting=true;skip.textContent='小镇加载中 · 先看贺卡'}};
+ skip.onclick=()=>{if(loaded)finish();else{waiting=true;skip.hidden=true;document.getElementById('slow27').hidden=false}};
  addEventListener('resize',()=>{if(active&&reduced.matches)render(performance.now())});
  titles.onload=()=>{if(active&&reduced.matches)render(performance.now())};
  show();

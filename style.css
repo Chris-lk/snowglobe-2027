@@ -93,6 +93,14 @@ dialog p{font-size:14px;line-height:1.6}
 
 #skip,#perspective{position:absolute;pointer-events:auto;background:#3d0e10b8;border:1px solid #ffdf9988;border-radius:24px;padding:0 15px;height:44px;color:#ffe8b3;font-size:14px;backdrop-filter:blur(8px)}
 #skip{bottom:max(6%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+#loadTown{position:absolute;bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));left:50%;transform:translateX(-50%);width:min(80vw,330px);padding:11px 17px;color:#ffe6af;background:#410508db;border:1px solid #fbca794d;border-radius:17px;font:14px system-ui}
+#loadTown>div:first-child,#slow27{display:flex;align-items:center;justify-content:space-between}
+#pct27{font:600 15px Georgia,serif;font-variant-numeric:tabular-nums}
+#loadTown .rail{height:5px;margin-top:9px;background:#ffdfa12b;border-radius:6px;overflow:hidden}
+#loadTown i{display:block;width:0;height:100%;background:linear-gradient(90deg,#d98932,#ffda79,#fff3cf);transition:width .24s ease-out}
+#slow27{margin-top:9px;border-top:1px solid #edb56f40;padding-top:5px}
+#slow27>*{color:#ffe6af;text-decoration:none;font-size:14px;padding:9px 1px}
+#loadTown:not([hidden])+#skip{top:max(12px,env(safe-area-inset-top));bottom:auto;left:auto;right:4%;transform:none}
 #perspective{right:4vw;bottom:max(65px,calc(env(safe-area-inset-bottom) + 36px))}
 #lift:not([hidden])~#caption{pointer-events:none}
 #walkUI:has(#lift:not([hidden])) #perspective{bottom:180px}

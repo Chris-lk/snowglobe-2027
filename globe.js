@@ -3,13 +3,13 @@ const $=s=>document.querySelector(s), view=$('#world'),c=view.getContext('2d',{a
 const {PI,abs,cos,sin,min,max,round,floor}=Math,TAU=2*PI,step=TAU/6;
 const clamp=(v,l=0,h=1)=>max(l,min(h,v)),mod=(x,n)=>((x%n)+n)%n;
 const art={};
-let island;
+let island,imagesReady=0;
 function loadArt(k){
  const src=k+'.webp';
  return new Promise((resolve,reject)=>{
    function attempt(retry){
      const img=new Image();
-     img.onload=()=>{art[k]=img;resolve()};
+     img.onload=()=>{art[k]=img;townProgress(85+2*(++imagesReady),'正在准备场景');resolve()};
      img.onerror=()=>{
        if(!retry){setTimeout(()=>attempt(true),250);return}
        reject(Object.assign(new Error('Image failed: '+k),{asset:k}))
@@ -19,7 +19,11 @@ function loadArt(k){
    attempt(false)
  })
 }
-const ready=Promise.all(['frame','toys','toys27','profile27','lion'].map(loadArt)).then(()=>{
+// Wait for the walking controls to register their recovery handler during streamed parsing.
+const scriptsReady=new Promise(resolve=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',resolve,{once:true}):resolve());
+const ready=scriptsReady.then(()=>Promise.all(['frame','toys','toys27','profile27','lion'].map(loadArt))).then(async()=>{
+ townProgress(96,'正在搭建小镇');
+ await new Promise(resolve=>setTimeout(resolve,32));
  // Feather the static lacquer surround into the wider table.
  const layer=document.createElement('canvas');layer.width=941;layer.height=1470;
  const b=layer.getContext('2d');b.drawImage(art.frame,0,0,941,1470);

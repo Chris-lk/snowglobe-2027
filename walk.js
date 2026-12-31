@@ -335,7 +335,7 @@ function renderWalk(dt){
 ready.then(()=>{
  obstacles.push(...island.walls);
  function start(){
-   openingView();opening.unlock(paint);window.townLoaded=true;
+   openingView();paint(t);townProgress(100,'小镇已就绪');opening.unlock(paint);window.townLoaded=true;
    requestAnimationFrame(loop)
  }
  if(document.body.classList.contains('lite')){
