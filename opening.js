@@ -8,7 +8,7 @@ const opening=(()=>{
    ['万家灯火','且把今夜的烟花，开作明年的序章',2.7],
    ['新年快乐','愿往后的寻常，也有今夜的光',6.3]
  ];
- const titles=new Image();titles.src='blessings.webp';
+ const titles=new Image();
  const {min,max,sin,cos}=Math;
  const ease=v=>{v=min(1,max(v,0));return v*v*(3-2*v)};
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -70,7 +70,7 @@ const opening=(()=>{
    for(let i=0;i<4;i++){
      const f=ease((t+.2-i*.083)/.43),cx=(i-1.5)*166,cy=23*(1-f);
      p.globalAlpha=opacity*f;p.shadowColor='#590701';p.shadowBlur=10*d;p.shadowOffsetY=3*unit*d;
-     if(titles.naturalWidth)p.drawImage(titles,i*400,j*426,400,426,cx-83,cy-88.4,166,176.8);
+     if(titles.naturalWidth)p.drawImage(titles,i*titles.naturalWidth/4,j*titles.naturalHeight/3,titles.naturalWidth/4,titles.naturalHeight/3,cx-83,cy-88.4,166,176.8);
      else{p.font='bold 146px STKaiti,KaiTi,serif';p.fillStyle='#ffde88';p.fillText(lines[j][0][i],cx,cy)}
    }
    p.shadowOffsetY=0;p.shadowBlur=4*d;
@@ -81,7 +81,7 @@ const opening=(()=>{
    if(scene!==j){scene=j;text.textContent='2027，'+lines[j].slice(0,2).join('，')}
  }
  function render(ms){
-   if(!active)return;
+   if(!active||document.body.classList.contains('lite'))return;
    // Hold the first message while the 3D scene loads or the tab is in the background.
    if(previous&&!document.hidden)elapsed+=min(.5,max(0,ms-previous)*.001);
    previous=ms;
@@ -107,9 +107,9 @@ const opening=(()=>{
    active=false;cancelAnimationFrame(frame);card.hidden=true;document.body.classList.remove('opening');
    document.dispatchEvent(new Event('open-globe'))
  }
- skip.onclick=()=>{if(loaded)finish();else{waiting=true;skip.textContent='正在加载小镇…'}};
+ skip.onclick=()=>{if(loaded)finish();else if(waiting&&!window.showCard27&&location.protocol!=='file:')location.href='lite.html';else if(waiting&&window.showCard27)showCard27('小镇加载中');else{waiting=true;skip.textContent='小镇加载中 · 先看贺卡'}};
  addEventListener('resize',()=>{if(active&&reduced.matches)render(performance.now())});
  titles.onload=()=>{if(active&&reduced.matches)render(performance.now())};
  show();
- return {art:titles,paint,show,unlock,get active(){return active}}
+ return {art:titles,paint,show,unlock,finish,get active(){return active}}
 })();

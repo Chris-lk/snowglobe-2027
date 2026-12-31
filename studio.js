@@ -90,7 +90,7 @@ function drawCard(){
  const sx=(W-side)/2,sy=clamp((walk?.5:cy)*H-side/2,0,H-side);
  g.drawImage(snap,sx,sy,side,side,66,176,948,948);
  frame(62,172,956,956,'#f2bb79',4);
- if(opening.art.naturalWidth)for(let i=0;i<4;i++)g.drawImage(opening.art,i*400,852,400,426,310+115*i,1142,115,122);
+ if(opening.art.naturalWidth)for(let i=0;i<4;i++)g.drawImage(opening.art,i*opening.art.naturalWidth/4,opening.art.naturalHeight*2/3,opening.art.naturalWidth/4,opening.art.naturalHeight/3,310+115*i,1142,115,122);
  else{g.font='bold 92px serif';g.fillText('新年快乐',540,1205)}
  g.font='42px STSong,SimSun,serif';g.fillStyle='#fff2c9';g.fillText(homeWishes[verse],540,1321,920);
  $('#raw').textContent='看原图';$('#another').disabled=false;$('#saveCard').download='新年快乐2027.jpg';

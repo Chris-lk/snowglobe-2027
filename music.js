@@ -8,7 +8,7 @@
    if(!audio.paused||!wanted)button.classList.remove('waiting')
  }
  async function play(e){
-   if(!wanted||document.hidden||e?.target?.closest?.('#audio')||!audio.paused)return;
+   if(document.body.classList.contains("lite")||!wanted||document.hidden||e?.target?.closest?.('#audio')||!audio.paused)return;
    const id=++attempt;
    try{await audio.play()}catch(err){
      if(id!==attempt||!wanted||!audio.paused||document.hidden)return;

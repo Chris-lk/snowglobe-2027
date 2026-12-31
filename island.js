@@ -1,7 +1,17 @@
 'use strict';
 // All coordinates are local to a single turntable. +Z faces the visitor at zero degrees.
 function makeTown(T) {
- const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+ let renderer;
+ try{
+   renderer=new T.WebGLRenderer({alpha:true,antialias:true})
+ }catch(first){
+   try{
+     renderer=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'low-power'})
+   }catch(error){
+     error.graphics=true;throw error
+   }
+ }
+ renderer.domElement.addEventListener('webglcontextlost',()=>showCard27('3D 绘图中断'));
  renderer.setClearColor(0x000000,0);
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(37,1,.1,60),town=new T.Group();
  scene.add(town);

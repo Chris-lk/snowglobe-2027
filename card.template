@@ -1,0 +1,85 @@
+<style>
+#card27{position:fixed;inset:0;z-index:50;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#aa240e,#530301 64%,#2b0102);color:#ffe6b0;text-align:center;font:16px STSong,SimSun,serif;box-sizing:border-box;padding:10px 8px max(14px,env(safe-area-inset-bottom))}
+#card27[hidden],body.lite> :not(#card27){display:none!important}
+#card27 .stage{position:relative;flex:none;width:min(98vw,calc((100vh - 152px)*.64),565px);aspect-ratio:941/1470;background:var(--card-image) center/100% 100% no-repeat;mask-image:linear-gradient(transparent,#000 7%,#000 91%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 91%,transparent)}
+#card27 canvas{width:100%;height:100%;position:absolute;inset:0;cursor:pointer}
+#card27 .verse{font-size:clamp(16px,4.6vw,24px);margin:4px 0 14px;font-weight:600;letter-spacing:.04em}
+#card27 .controls{display:flex;gap:6px}
+#card27 button,#card27 a{color:inherit;background:#6b100bbd;border:1px solid #efc47faa;border-radius:22px;padding:10px 14px;font:15px STSong,serif;cursor:pointer;text-decoration:none}
+#card27 button:first-child{background:linear-gradient(#fff0be,#e9b964);color:#640d06}
+#card27 .foot{margin:15px 0 0;font-size:13px;color:#efc597}
+#card27 a{padding:4px 8px;font-size:13px;border:0;text-decoration:underline}
+@media(max-height:490px){#card27{flex-wrap:wrap}#card27 .stage{width:51vh}#card27 button{font-size:13px;padding:9px}}
+</style>
+<section id="card27" hidden aria-label="瑞雪迎新轻量贺卡">
+<div class="stage"><canvas width="660" height="1031" aria-label="点水晶球放烟花"></canvas></div>
+<div class="verse" aria-live="polite">愿新一年的风，吹来好消息</div>
+<div class="controls"><button>放烟花</button><button>换祝福</button><button>听音乐</button></div>
+<div class="foot"><span>轻量贺卡</span> · <a href="./">重试 3D 小镇</a></div>
+</section>
+<script>
+(function(){
+ var pane=document.getElementById('card27'),canvas=pane.querySelector('canvas'),buttons=pane.querySelectorAll('button'),verse=pane.querySelector('.verse');
+ var lines=[verse.textContent,'愿你有长途，也有小憩','春天去看花，秋天去看海','愿你案头有花，窗外有月','愿新年，胜旧年','2027，新年快乐'];
+ var i=0,fires=[],song;
+ function play(){
+  if(!song)return;
+  song.volume=.42;
+  var result=song.play();
+  if(result)result.catch(function(){buttons[2].textContent='重试音乐'})
+ }
+ function light(x,y){
+  fires.push([x,y,performance.now()]);
+  if(fires.length>8)fires.shift()
+ }
+ function next(){verse.textContent=lines[++i%lines.length]}
+ buttons[0].onclick=function(){light(240,330);light(410,400)};
+ buttons[1].onclick=next;
+ buttons[2].onclick=function(){if(song.paused)play();else song.pause()};
+ canvas.onclick=function(e){
+   var r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   if(x>.24&&x<.51&&y>.51&&y<.69)document.getElementById('baa').play().catch(function(){});
+   light(x*660,y*1031);next()
+ };
+ function animate(){
+   var g=canvas.getContext('2d'),last=0;
+   if(!g)return;
+   function frame(now){
+     if(pane.hidden)return;
+     requestAnimationFrame(frame);
+     if(document.hidden||now-last<33)return;
+     last=now;g.clearRect(0,0,660,1031);g.save();g.beginPath();g.arc(330,544,306,0,Math.PI*2);g.clip();
+     for(var j=1;j<=184;j++){
+       g.globalAlpha=.46+.26*Math.sin(j+now*.002);g.fillStyle='#fff8df';g.beginPath();
+       g.arc((j*83)%660+9*Math.sin(now*.0008+j),240+(j*113+now*(.018+.006*(j%4)))%610,.7+j%3*.52,0,7);g.fill()
+     }
+     fires=fires.filter(function(f){return now-f[2]<1800});
+     fires.forEach(function(f){
+       var t=(now-f[2])/1800;
+       g.globalAlpha=1-t;g.strokeStyle='#ffec97';g.lineWidth=1.9;
+       for(var n=0;n<76;n++){
+         var a=n*2.4,d=(1-Math.exp(-4*t))*(47+n%8*9),x=d*Math.cos(a),y=d*Math.sin(a);
+         g.beginPath();g.moveTo(f[0]+x*.91,f[1]+y*.91+t*t*62);g.lineTo(f[0]+x,f[1]+y+t*t*67);g.stroke()
+       }
+     });
+     g.restore()
+   }
+   requestAnimationFrame(frame)
+ }
+ window.showCard27=function(reason){
+   if(!pane.hidden){if(reason)pane.querySelector('span').textContent=reason+' · 轻量贺卡';return}
+   document.body.className='lite';pane.hidden=false;
+   var dialog=document.querySelector('dialog[open]');if(dialog)dialog.close();
+   if(reason)pane.querySelector('span').textContent=reason+' · 轻量贺卡';
+   if(location.protocol==='file:')pane.querySelector('a').href=location.pathname.indexOf('lite.html')>=0?'./index.html':location.href.split('?')[0];
+   else pane.querySelector('a').href='./?retry='+Date.now();
+   song=document.getElementById('song');
+   if(song&&!song.dataset.cardBound){
+     song.dataset.cardBound=1;
+     function status(){buttons[2].textContent=song.paused?'听音乐':'暂停音乐'}
+     song.addEventListener('play',status);song.addEventListener('pause',status);status()
+   }
+   animate();light(360,376)
+ };
+})();
+</script>

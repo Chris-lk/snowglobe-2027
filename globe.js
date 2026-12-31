@@ -4,17 +4,32 @@ const {PI,abs,cos,sin,min,max,round,floor}=Math,TAU=2*PI,step=TAU/6;
 const clamp=(v,l=0,h=1)=>max(l,min(h,v)),mod=(x,n)=>((x%n)+n)%n;
 const art={};
 let island;
-const ready=Promise.all(['frame','toys','toys27','profile27','lion'].map(k=>{const img=art[k]=new Image();img.src=k+'.webp';return img.decode()})).then(()=>{
+function loadArt(k){
+ const src=k+'.webp';
+ return new Promise((resolve,reject)=>{
+   function attempt(retry){
+     const img=new Image();
+     img.onload=()=>{art[k]=img;resolve()};
+     img.onerror=()=>{
+       if(!retry){setTimeout(()=>attempt(true),250);return}
+       reject(Object.assign(new Error('Image failed: '+k),{asset:k}))
+     };
+     img.src=src
+   }
+   attempt(false)
+ })
+}
+const ready=Promise.all(['frame','toys','toys27','profile27','lion'].map(loadArt)).then(()=>{
  // Feather the static lacquer surround into the wider table.
  const layer=document.createElement('canvas');layer.width=941;layer.height=1470;
- const b=layer.getContext('2d');b.drawImage(art.frame,0,0);
+ const b=layer.getContext('2d');b.drawImage(art.frame,0,0,941,1470);
  b.globalCompositeOperation='destination-in';
  for(const [x,y,l,r] of [[941,0,.075,.925],[0,1470,.055,.949]]){
    let g=b.createLinearGradient(0,0,x,y);
    g.addColorStop(0,'#0000');g.addColorStop(l,'#000');g.addColorStop(r,'#000');g.addColorStop(1,'#0000');
    b.fillStyle=g;b.fillRect(0,0,941,1470)
  }
- b.globalCompositeOperation='source-over';b.beginPath();b.ellipse(470.5,778,467,464,0,0,TAU);b.clip();b.drawImage(art.frame,0,0);
+ b.globalCompositeOperation='source-over';b.beginPath();b.ellipse(470.5,778,467,464,0,0,TAU);b.clip();b.drawImage(art.frame,0,0,941,1470);
  const cut=art.glass=document.createElement('canvas');cut.width=941;cut.height=1470;
  const m=cut.getContext('2d');
  m.drawImage(layer,0,0);m.globalCompositeOperation='destination-in';
@@ -46,10 +61,9 @@ function fit(){
  $('#guide').style.top=(center+s*666)+'px';
 }
 addEventListener('resize',fit);fit();
-const cuts=[[112,39,494,535],[722,32,530,540],[140,584,373,608],[638,593,613,576]];
 function toy(i,x,y,width){
- let [l,b,a,d]=cuts[i],im=art.toys,k=im.width/1312;
- c.drawImage(im,l*k,b*k,a*k,d*k,x-width*.5,y-width*d/a,width,width*d/a)
+ const h=width*608/373;
+ c.drawImage(art.toys,x-width*.5,y-h*.5,width,h)
 }
 function snow(){
  c.save();let storm=clamp(1-(t-snowAt)/6);
@@ -379,6 +393,7 @@ function celebrate(){
  for(let i=0;i<24;i++)fire(random()*410-205,-154-random()*158,90+random()*84,t+i*.47)
 }
 function loop(now){
+ if(document.body.classList.contains("lite"))return;
  if(opening.active||studio.open||document.hidden){requestAnimationFrame(loop);return}
  let dt=min(.06,(now-stamp)*.001);stamp=now;t+=dt;
  if(!walking&&!fingers.size&&!dialog.open){

@@ -332,10 +332,25 @@ function renderWalk(dt){
  const msg=t<until?custom:tour?.held?'已停靠 · 可转动视角或点居民':tour?'沿环路赏灯 · 拖动接手':(matchMedia('(pointer:coarse)').matches?'摇杆移动':'WASD 移动')+' · 拖动转头 · '+(walk.free?'自由升降':'点居民拜年');
  if($('#caption').textContent!==msg)$('#caption').textContent=msg
 }
-ready.then(()=>{obstacles.push(...island.walls);openingView();opening.unlock(paint);requestAnimationFrame(loop)}).catch(e=>{
- opening.unlock();console.error(e);
- if(art.frame?.width)c.drawImage(art.frame,w/2-470.5*s,h/2-791*s,941*s,1470*s);
- hint.textContent='请用支持 WebGL 的浏览器打开';
- $('#actions').hidden=true;$('#places').hidden=true;$('#help').hidden=true;$('#enter').hidden=true;hint.disabled=true
-})
-
+ready.then(()=>{
+ obstacles.push(...island.walls);
+ function start(){
+   openingView();opening.unlock(paint);window.townLoaded=true;
+   requestAnimationFrame(loop)
+ }
+ if(document.body.classList.contains('lite')){
+   const anchor=$('#card27 a');
+   $('#card27 span').textContent='小镇已就绪';
+   anchor.textContent='进入 3D 小镇';
+   anchor.onclick=e=>{
+     e.preventDefault();
+     $('#card27').hidden=true;
+     document.body.className='opening';
+     fit();start();
+     if(opening.active)opening.finish()
+   }
+ }else start()
+}).catch(e=>{
+ console.error('Town startup failed',e);
+ showCard27(e.asset?'贴图未能载入':e.graphics?'3D 绘图不可用':'小镇未能载入')
+});
