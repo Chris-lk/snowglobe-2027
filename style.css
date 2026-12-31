@@ -1,0 +1,30 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;background:#610600;color:#ffe2ab;font-family:"Songti SC",STSong,SimSun,serif}
+body{margin:0;overflow:hidden;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+button{cursor:pointer;color:inherit;font:inherit;background:none;padding:0;border:0;touch-action:manipulation}
+button:focus-visible{outline:2px solid #ffe5b9}
+nav{display:flex;align-items:center;justify-content:space-between;position:fixed;top:max(env(safe-area-inset-top),12px);left:4%;right:4%;pointer-events:none}
+nav button{display:grid;place-items:center;border-radius:30px;background:#550a0985;border:1px solid #ffdd9977;height:39px;padding:0 15px;letter-spacing:.12em;font-size:15px;pointer-events:auto;backdrop-filter:blur(9px)}
+#audio{width:39px;padding:0}
+svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;width:21px;height:21px}
+.playing .mute{display:none}
+#guide{position:fixed;width:100%;text-align:center;transform:translateY(-50%);pointer-events:none}
+#guide button{pointer-events:auto}
+#dots{display:flex;justify-content:center}
+#dots button{width:38px;height:28px;display:grid;place-items:center}
+#dots button:before{content:"";background:#ffdc9b77;width:6px;height:6px;transform:rotate(45deg);transition:.3s}
+#dots button.active:before{background:#ffdf91;width:10px;height:10px;box-shadow:0 0 12px #ffbe43}
+#hint{padding:5px 9px;font-size:clamp(15px,2.2vmin,20px);letter-spacing:.15em;color:#ffe2af;text-shadow:0 1px 6px #340000}
+#hint:before,#hint:after{content:"✦";font-size:.65em;vertical-align:middle;margin:0 12px;color:#ffc567}
+dialog{position:fixed;width:min(90vw,365px);border:1px solid #f7b455;border-radius:24px;background:linear-gradient(155deg,#9b1b12,#500503);color:#ffe2ab;padding:28px 22px 15px;text-align:center;box-shadow:inset 0 0 0 5px #51080944,0 20px 75px #21020099}
+dialog::backdrop{background:#20030299;backdrop-filter:blur(7px)}
+h2{margin:0;font-size:25px;letter-spacing:.12em}
+dialog p{font-size:14px;line-height:1.6}
+#close{position:absolute;right:8px;top:7px;width:42px;height:42px;font:27px serif}
+#moves button{display:flex;align-items:center;justify-content:space-between;width:100%;border-top:1px solid #ffcf7544;padding:15px 5px;font-size:17px}
+#moves button:hover{background:#ffd66c17}
+#moves span{font-size:14px;color:#ffefd8}
+@media(max-height:530px){#dots button{height:18px}#hint{font-size:13px;padding:1px}nav button{height:35px}}
+
