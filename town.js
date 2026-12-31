@@ -30,6 +30,7 @@ const stops=[
    '愿你有一扇窗，装得下四季的花。','山中春来早，愿你年年有新的欢喜。'
  ]}
 ];
+const promenadeRadius=19.25;
 function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow,snowBase,pine,pool,halo}){
  const world=group(scene),ground=group(world),actors=[],walls=[],bulbs=[];
  const festive=new T.MeshBasicMaterial({color:0xffffff});
@@ -59,9 +60,17 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
  }
  cyl(ground,0xc3dbec,0,-.42,0,53,.76);
  // Snow roads run through the three districts and meet on the outer promenade.
- for(let j=0;j<72;j++){
-   const a=tauOf(j,72),r=18.5;
-   box(ground,0xa1b4cc,r*sin(a),-.041,r*cos(a),1.7,.032,2.4).rotation.y=a
+ for(let j=0;j<144;j++){
+   const a=tauOf(j,144),r=promenadeRadius,slab=group(ground,0,0,0,a);
+   box(slab,j%2?0x889eb6:0x95a9be,0,-.02,r,.91,.035,2.04);
+   for(const k of [-1,1])box(slab,0xffba51,0,.004,r+k*.94,.856,.018,.054,true);
+   if(j%4===2){
+     cyl(slab,wood,0,.77,r+1.26,.055,1.58);
+     cyl(slab,gold,0,1.49,r+1.26,.114,.09,true);
+     lamp(slab,0,1.87,r+1.26,1.12);
+     orb(slab,ice,0,2.17,r+1.26,.204,.063,.197);
+     point(a/step,0,r+1.26,.18,2.32)
+   }
  }
  function tauOf(i,n){return i*2*Math.PI/n}
  for(let j=0;j<72;j++){
@@ -72,9 +81,10 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
  }
  for(let j=0;j<6;j++){
    const road=group(ground,0,0,0,j*step);
-   for(let i=0;i<35;i++){
+   for(let i=0;i<38;i++){
      const z=5.36+i*.356;
      box(road,0xa7bacf,0,-.036,z,1.82,.035,.329);
+     if(!j&&i>9)for(const d of [-1,1])box(road,0xffba51,d*.87,.005,z,.05,.01,.36,true);
      if(i%6===0)for(let k of [-1,1]){
        const x=k*1.44;point(j,x,z,.24,2.66);
        cyl(road,wood,x,1,z,.054,2);cyl(road,gold,x,1.94,z,.112,.089);
@@ -86,10 +96,10 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
        house(road,3.05*k,h,1.24,1.87,-k*1.42,false,false);
        point(j,k*3.05,h,1.19,2.56)
      }
-     for(let h of [6.5,9.1,12.6,17.4,21]){
+     for(let h of [6.5,9.1,12.6,15.6,21]){
        const x=(h*.46-.42)*k;fir(road,x,h,.7+rnd()*.83);point(j,x,h,.53,2.24)
      }
-     if(j%2===0)for(let h of [13.7,16.75,20.7]){
+     if(j%2===0)for(let h of [13.7,15.95,21.4]){
        house(road,4.9*k,h,1.39,1.94,-k*.86,false,false);point(j,4.9*k,h,1.37,2.8)
      }
    }

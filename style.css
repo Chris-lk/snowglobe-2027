@@ -99,3 +99,12 @@ dialog p{font-size:14px;line-height:1.6}
 @media(min-width:691px){#zoomWalk{bottom:236px}}
 @media(max-height:530px){#perspective,#walkUI:has(#lift:not([hidden])) #perspective{bottom:8px;right:2vw}#zoomWalk{right:2vw}#lift{right:3vw;bottom:60px}#caption{max-width:46%;font-size:12px}#travel{max-width:65%}}
 #lift[hidden],#skip[hidden],#reveal[hidden]{display:none}
+
+#route{position:absolute;left:3vw;top:calc(max(env(safe-area-inset-top),12px) + 104px);display:grid;justify-items:center;gap:4px}
+#route canvas{position:static;width:92px;height:92px;background:#210e1fc9;border-radius:50%;border:1px solid #fdda9780}
+#tour{pointer-events:auto;border:1px solid #ffcf73a6;background:#710e0adb;color:#ffedc9;min-height:40px;border-radius:24px;padding:0 12px;font-size:14px}
+#tour[aria-pressed=true]{color:#571408;background:#ffe1a3}
+#travel .visited:after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 -6px 2px 3px;background:#ffcf60}
+@media(max-height:630px){#route canvas{width:78px;height:78px}#route{left:2vw}}
+@media(max-height:460px){#route{top:56px;display:flex;align-items:start}#route canvas{width:66px;height:66px}#route #tour{padding:0 6px;font-size:12px}#travel{top:10px}}
+@media(max-height:460px) and (max-width:620px){#route{display:grid;top:60px}#route canvas{display:none}#travel{top:58px}#travel button{min-width:40px;padding:0 6px}}
