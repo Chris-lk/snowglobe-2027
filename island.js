@@ -432,29 +432,34 @@ function makeTown(T) {
    });
    if(follow){
      const pitch=Math.max(-1.02,Math.min(.15,w.pitch-.14));
-     const d=(tour?3.32:2.95)/Math.sqrt(w.magnification);
+     const d=(comfortable?2.3:tour?3.32:2.95)/Math.sqrt(w.magnification);
      const dt=Math.max(0,Math.min(.08,time-(w.camAt??time)));w.camAt=time;
-     const offset=tour?.held ? .57 : 0;
+     const offset=tour?.held ? (comfortable?.24:.57) : 0;
      w.shoulder=(w.shoulder||0)+(offset-(w.shoulder||0))*(1-Math.exp(-dt*2.6));
      const dx=sin(w.yaw),dz=cos(w.yaw);
-     let r=d;
-     for(let s=.18;s<=d;s+=.1){
+     let r=d,hard=d;
+     for(let s=.18;s<=d+(comfortable?.36:0);s+=.08){
        const x=w.pos.x+s*dx+w.shoulder*dz,z=w.pos.z+s*dz-w.shoulder*dx;
        if(!allowed(x,2.12-s*Math.tan(pitch),z)||outskirts.locals.some(v=>{
          const m=v.root.matrixWorld.elements;
          return v.root.visible&&Math.hypot(m[12]-x,m[14]-z)<.51&&2.12-s*Math.tan(pitch)<1.93*v.root.scale.y
-       })){r=Math.max(.46,s-.18);break}
+       })){hard=Math.min(d,Math.max(.46,s-.18));r=Math.max(.46,hard-(comfortable?.36:0));break}
      }
-     w.boom=Math.min(r,(w.boom??r)+(r-(w.boom??r))*(1-Math.exp(-dt*3)));
+     w.boom=Math.min(hard,(w.boom??r)+(r-(w.boom??r))*(1-Math.exp(-dt*3)));
      r=w.boom;
-     const lift=Math.max(0,1-r/2.6);
+     const lift=w.lift=comfortable?(w.lift||0)+(Math.max(0,1-r/2.3)-(w.lift||0))*(1-Math.exp(-dt*2)):Math.max(0,1-r/2.6);
      camera.position.set(w.pos.x+r*dx+w.shoulder*dz,2.12-r*Math.tan(pitch)+.68*lift,w.pos.z+r*dz-w.shoulder*dx);
-     camera.rotation.x=pitch-.17-.48*lift;
+     camera.rotation.x=pitch-.17-(comfortable?.08:.48)*lift;
      camera.rotation.y+=Math.atan2(w.shoulder,r+2.4)
    }else{
      // Keep the horizon level while the limbs move.
      const x=camera.position.x-.376*sin(w.yaw),z=camera.position.z-.376*cos(w.yaw);
-     if(allowed(x,camera.position.y,z)){
+     if(comfortable){
+       const dt=Math.max(0,Math.min(.06,time-(w.camAt??time)));w.camAt=time;
+       w.eye=allowed(x,camera.position.y,z)?Math.min(.27,(w.eye||0)+dt*.54):Math.max(0,(w.eye||0)-dt*2);
+       const ex=w.pos.x-w.eye*sin(w.yaw),ez=w.pos.z-w.eye*cos(w.yaw);
+       if(allowed(ex,camera.position.y,ez)){camera.position.x=ex;camera.position.z=ez}
+     }else if(allowed(x,camera.position.y,z)){
        camera.position.x=x;camera.position.z=z
      }
    }
@@ -522,7 +527,7 @@ function makeTown(T) {
  const q=new T.Vector3();
  let resolution=0,lastShadow=-1,shadowMode;
  function render(ctx,time,angle,zoom,lamp,pet,size,hits,elevation,walk,placeId=0,guest){
-   const newSize=Math.min(walk?(compactGPU?1120-176*qualityDrop:1540):(compactGPU?860-96*qualityDrop:1090),Math.max(520,Math.round(size/32)*32));
+   const newSize=Math.min(walk?(compactGPU?1024-160*qualityDrop:1540):(compactGPU?860-96*qualityDrop:1090),Math.max(520,Math.round(size/32)*32));
    const aspect=walk?walk.w/walk.h:1;
    const rw=Math.round(newSize*Math.min(1,aspect)),rh=Math.round(newSize/Math.max(1,aspect));
    if(resolution!==rw*10000+rh){resolution=rw*10000+rh;renderer.setSize(rw,rh,false)}
@@ -583,7 +588,7 @@ function makeTown(T) {
      shadowMode=mode;
      hero.traverse(o=>{if(o.isMesh)o.castShadow=mode==='follow'})
    }
-   renderer.shadowMap.needsUpdate=changed||!sun.shadow.map||((!!walk||zoom>2)&&(!compactGPU||time-lastShadow>=.09));
+   renderer.shadowMap.needsUpdate=changed||!sun.shadow.map||((!!walk||zoom>2)&&(!compactGPU||time-lastShadow>=.12+qualityDrop*.055));
    if(renderer.shadowMap.needsUpdate)lastShadow=time;
    renderer.render(scene,camera);
    if(walk)ctx.drawImage(renderer.domElement,0,0,walk.w,walk.h);

@@ -191,7 +191,7 @@ function orbitGlobe(dt){
      frameTown(null);target=yaw;lastTouch=when;
      mapGlide={zoom:1.38,elevation:.36,auto:true}
    }
-   target+=dt*.056*ease*ease*(3-2*ease)
+   target+=dt*(comfortable?.031:.056)*ease*ease*(3-2*ease)
  }
  if(mapGlide){
    zoom+=(mapGlide.zoom-zoom)*rate;
@@ -279,7 +279,7 @@ const openHelp=()=>{
  $('#playTips').innerText=(walking?
  '想自己走？用摇杆或 WASD 移动，拖动转头。点居民，看他们挥手拜年。点灯笼后保持亮灯，再点熄灭。\n想沿街看？点自动逛街。每站停下后，点继续下一站，拨摇杆即可接手。\n点上方地名直达。找汤圆铺、春联铺、金龙、醒狮和莲花灯，集齐五福。':
  '点下方「进入水晶球」，到桥边找小羊。也可以先选地名，从喜欢的街区出发。')+
- '\n放烟花 · 进镇后点头顶夜空，可连点多处。\n放爆竹 · 到桥边看居民点火，也能直接点红鞭炮。\n许愿灯 · 写下心愿，点灯，再上滑放飞。\n想留念？点明信片保存眼前这一幕。';
+ '\n放烟花 · 进镇后点头顶夜空，可连点多处。\n放爆竹 · 到桥边看居民点火，也能直接点红鞭炮。\n许愿灯 · 写下心愿，点灯，再上滑放飞。在线勾选留言板可私信长往。\n想留念？点明信片保存眼前这一幕。';
  $('#dots').style.display=walking?'none':'grid';
  dialog.showModal();dialog.scrollTop=0
 };
@@ -367,7 +367,7 @@ view.onpointermove=e=>{
  if(down){
    const dx=e.clientX-down.x,dy=e.clientY-down.y;
    if(walking){
-     const sensitivity=e.pointerType==='touch'?1/Math.max(420,min(w,h)):1/min(w,h);
+     const sensitivity=comfortable?.68/Math.max(440,min(w,h)):e.pointerType==='touch'?1/Math.max(420,min(w,h)):1/min(w,h);
      walk.yaw=down.yaw-dx*(e.pointerType==='touch'?1.52:3)*sensitivity/walk.magnification;
      walk.pitch=clamp(down.pitch-dy*(e.pointerType==='touch'?1.16:2.6)*sensitivity/walk.magnification,-1.5,1.5);return
    }
@@ -396,7 +396,7 @@ view.onpointerup=e=>{
    let x=(e.clientX-w/2)/s,y=(e.clientY-center)/s+13;
    if(x*x+y*y<465**2)enterTown();
    else if(y>386&&y<648&&abs(x)<398)action('snow')
- }else {if(e.timeStamp-down.ms>90)speed=0;target=angle+speed*.095;}
+ }else {if(e.timeStamp-down.ms>90)speed=0;target=angle+speed*(comfortable?.025:.095);}
  down=null;lastTouch=t
 };
 view.onpointercancel=()=>{fingers.clear();down=null;target=angle};
@@ -422,19 +422,30 @@ function celebrate(){
  for(let i=0;i<24;i++)fire(random()*410-205,-154-random()*158,90+random()*84,t+i*.47)
 }
 const compactGPU=matchMedia('(pointer:coarse)').matches||Math.min(innerHeight,innerWidth)<660;
+let comfortable=compactGPU||stillMotion.matches;
+try{const saved=localStorage.getItem('comfort27');if(saved!==null)comfortable=saved==='1'}catch{}
+function showComfort(){
+ $('#comfort').setAttribute('aria-pressed',String(comfortable));
+ $('#comfort').textContent='舒适模式 · '+(comfortable?'已开启':'已关闭')+'（慢转向）'
+}
+showComfort();
+$('#comfort').onclick=()=>{
+ comfortable=!comfortable;showComfort();
+ try{localStorage.setItem('comfort27',comfortable?'1':'0')}catch{}
+};
 let qualityDrop=0,sampleFrames=0,sampleTime=0;
 function loop(now){
  if(document.body.classList.contains("lite"))return;
  if(opening.active||studio.open||document.hidden){requestAnimationFrame(loop);return}
  if(compactGPU&&stamp&&now>stamp&&now-stamp<1000){
    sampleTime+=now-stamp;
-   if(++sampleFrames>=40){
-     if(sampleTime>2000)qualityDrop=min(2,qualityDrop+1);
-     if(sampleTime<960)qualityDrop=max(0,qualityDrop-1);
+   if(++sampleFrames>=30){
+     if(sampleTime>1100)qualityDrop=min(2,qualityDrop+1);
+     if(sampleTime<640)qualityDrop=max(0,qualityDrop-1);
      sampleTime=sampleFrames=0
    }
  }
- let dt=min(.06,(now-stamp)*.001);stamp=now;t+=dt;
+ let dt=min(comfortable?.045:.06,(now-stamp)*.001);stamp=now;t+=dt;
  if(ritualActive()){renderRitual();requestAnimationFrame(loop);return}
  if(!walking&&!fingers.size&&!dialog.open){
    orbitGlobe(dt)

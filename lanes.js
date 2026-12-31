@@ -36,6 +36,14 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
        v.arms[1].rotation.x=-1.18+.36*sin(time*3+x)
      });return v
    }
+   const smooth=(a,b,t)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};
+   function reach(v,k,x,y,z){
+     const arm=v.arms[k];
+     v.root.updateMatrix();
+     const target=new T.Vector3(x,y,z).applyMatrix4(v.root.matrix.clone().invert()).sub(arm.position);
+     arm.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),target.clone().normalize());
+     arm.scale.y=Math.min(1.83,target.length()/.342)
+   }
    if(id!==40){
      for(let d of [-1,1]){
        cyl(props,wood,d*1.52,1.25,-.43,.068,2.5);
@@ -55,41 +63,57 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
    if(id===40){
      const kid=player(-.76,.06,.71,1.18,'一起把雪拍结实吧！'),friend=player(.71,.04,.68,-1.25,'这顶帽子刚刚好！');
      const snowman=group(stall,0,0,.13),hat=group(snowman,0,1.007,0);
-     orb(props,ice,0,.325,.13,.366,.352,.366);
-     orb(props,ice,0,.826,.13,.253);
+     const baseBall=group(stall),face=group(stall),scarf=group(stall);
+     orb(baseBall,ice,0,.325,.13,.366,.352,.366);
+     const snowHead=group(stall);
+     orb(snowHead,ice,0,.826,.13,.253);batch(snowHead);
      for(const d of [-1,1]){
-       orb(props,ink,d*.089,.846,.369,.023);
-       orb(props,0xff9184,d*.147,.794,.333,.036,.022,.012);
-       beam(props,wood,[.26*d,.427,.13],[.46*d,.55,.12],.017)
+       orb(face,ink,d*.089,.846,.369,.023);
+       orb(face,0xff9184,d*.147,.794,.333,.036,.022,.012);
+       beam(scarf,wood,[.26*d,.427,.13],[.46*d,.55,.12],.017)
      }
-     for(let i=-2;i<=2;i++)orb(props,ink,i*.029,.739+.005*i*i,.366,.009);
-     for(let i=0;i<3;i++)orb(props,ink,0,.462-i*.117,.13+Math.sqrt(.366**2-(.137-i*.117)**2),.024);
-     part(props,coneGeo,0xf67713,0,.805,.425,.035,.119,.035).rotation.x=1.57;
-     orb(props,red,0,.604,.13,.263,.065,.256);
-     box(props,red,.169,.484,.38,.097,.241,.042).rotation.z=.22;
+     for(let i=-2;i<=2;i++)orb(face,ink,i*.029,.739+.005*i*i,.366,.009);
+     for(let i=0;i<3;i++)orb(scarf,ink,0,.462-i*.117,.13+Math.sqrt(.366**2-(.137-i*.117)**2),.024);
+     part(face,coneGeo,0xf67713,0,.805,.425,.035,.119,.035).rotation.x=1.57;
+     orb(scarf,red,0,.604,.13,.263,.065,.256);
+     box(scarf,red,.169,.484,.38,.097,.241,.042).rotation.z=.22;
+     for(const g of [baseBall,face,scarf])batch(g);
      orb(hat,0xab1523,0,.036,0,.213,.152,.211);
      cyl(hat,red,0,0,0,.232,.081);
      cyl(hat,gold,0,.016,0,.234,.015);orb(hat,ice,0,.187,0,.064);batch(hat);
      const pile=group(stall,-.36,.116,.283);
      orb(pile,ice,0,0,0,.139,.126,.144);batch(pile);
      beats.push(time=>{
-       const f=time%10,beat=(a,b)=>f<a||f>b?0:Math.sin(Math.PI*(f-a)/(b-a))**2;
-       const kneel=beat(0,5),pat=beat(1,2.6)+beat(2.6,4.2),fix=beat(4,9);
-       kid.root.position.y=-.096*kneel;
-       kid.root.rotation.x=.14+.49*kneel;
-       kid.root.position.x=-.77+.065*kneel;
-       kid.head.rotation.x=.21*kneel;
-       kid.arms[0].rotation.set(-.57-.28*kneel,0,-.16);
-       kid.arms[1].rotation.set(-.92+.16*pat,0,.12);
-       pile.position.x=-.409+.105*kneel;
-       pile.scale.set(1+.08*pat,1-.15*pat,1);
-       friend.root.rotation.x=.057+.15*fix;
-       friend.root.position.x=.705-.122*fix;
-       friend.arms[0].rotation.set(-.47-.73*fix,0,-.13);
-       friend.arms[1].rotation.set(-.64-1.94*fix,0,.08);
-       friend.head.rotation.x=.084-.37*fix;
-       hat.rotation.z=.09-.17*beat(5.8,7.4)
-     })
+       const f=time%15,step=(a,b)=>smooth(a,b,f);
+       const roll=step(.4,4),stack=step(4,7),cap=step(7.4,10.3),melt=1-step(14,15);
+       const push=step(0,1)-step(3.4,4.9),lift=step(3,4)-step(6.7,7.6),dress=step(7,8)-step(10,11);
+       const r=(.47+.53*roll)*melt;
+       baseBall.scale.setScalar(r);
+       baseBall.position.set(-.63*(1-roll),0,.13*(1-r));
+       baseBall.rotation.z=-roll*2.5;
+       baseBall.position.x+=.325*r*sin(baseBall.rotation.z);
+       baseBall.position.y=.325*r*(1-cos(baseBall.rotation.z));
+       const x=.54*(1-stack),y=.253+.573*stack+.17*sin(stack*Math.PI);
+       face.scale.setScalar(melt);face.position.set(x,(y-.826)*melt,.13*(1-melt));
+       snowHead.position.copy(face.position);snowHead.scale.copy(face.scale);
+       face.visible=stack>.97;
+       face.rotation.y=-.75*(1-stack);
+       scarf.scale.setScalar(step(6.6,7.4)*melt);
+       hat.position.set(.46*(1-cap),.32+.687*cap+.37*sin(cap*PI),.26*(1-cap));
+       hat.scale.setScalar(step(6.8,7.5)*melt);hat.rotation.z=.21*(1-cap)+.045*sin(f*3)*dress;
+       kid.root.position.x=-1.024+.48*roll-.12*step(4,5);
+       kid.root.rotation.x=.076+.39*push;
+       kid.head.rotation.x=.27*push-.16*dress;
+       friend.root.position.x=.93-.34*stack+.14*step(7,8)-.17*dress;
+       friend.root.rotation.x=.044+.35*lift*(1-stack)+.17*dress*(1-cap);
+       friend.head.rotation.x=.36*(1-stack)-.25*dress;
+       for(const k of [0,1]){
+         kid.arms[k].rotation.set(-.42-.86*push-.14*sin(f*5)*push,0,k?.16:-.16);
+         friend.arms[k].rotation.set(-.44-lift*(.37+1.38*stack)-dress*(.62+1.61*cap),0,k?.13:-.13)
+       }
+       pile.scale.setScalar(.69+.06*sin(f*3));
+       pile.position.x=-.375;
+       })
    }else if(id===56){
      cyl(props,wood,0,.374,.02,.283,.75);cyl(props,red,0,.741,.02,.79,.092);
      cyl(props,gold,0,.798,.02,.81,.036);
@@ -115,16 +139,41 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
      const v=player(0,id===84?.07:-.1,1.033,0,({12:'刚包的饺子，趁热吃。',24:'刚刚熬好的糖，尝一颗吧！',72:'挑一盏花灯，把春天带回去。',84:'送你一个福，带回去贴在门上。'})[id]);
      box(props,wood,0,.394,.568,2.52,.786,.65);box(props,0xcc8742,0,.807,.568,2.64,.078,.707);
      if(id===12){
-       const dough=group(stall,0,.948,.464);orb(dough,ice,0,0,0,.136,.066,.089);batch(dough);
+       const dough=group(stall,0,.869,.406);orb(dough,ice,0,0,0,.16,.025,.139);batch(dough);
+       const pin=group(stall);beam(pin,0xaa5a22,[-.26,0,0],[.26,0,0],.035);batch(pin);
+       const filling=group(stall);orb(filling,0x953c1f,0,0,0,.064,.039,.045);
+       for(let j=-1;j<=1;j++)orb(filling,0x6f9f41,j*.033,.025,.012,.014);batch(filling);
+       const pleats=group(stall,0,.87,.406);
+       for(let j=-3;j<=3;j++)orb(pleats,ice,j*.034,.093-.005*j*j,0,.026,.033,.027);
+       batch(pleats);
+       const bowl=group(stall,.43,.9,.418);
+       cyl(bowl,teal,0,0,0,.131,.1);cyl(bowl,0xaf4c1f,0,.055,0,.113,.018);batch(bowl);
+       v.root.position.z=.008;
        for(let j=0;j<10;j++){
          const x=j%2?.74:-.74,z=.337+.108*Math.floor(j/2);
          orb(props,ice,x,.916,z,.118,.067,.047);
          for(let m=-2;m<=2;m++)orb(props,ice,x+m*.038,.97-m*m*.01,z,.023)
        }
        beats.push(time=>{
-         const f=.5+.5*cos(time*3);
-         dough.scale.set(1-f*.25,1+f*.61,1);
-         for(let d of [-1,1]){const arm=v.arms[d>0?1:0];arm.rotation.order='YXZ';arm.rotation.set(-1.61-.09*f,-d*(.39+.21*f),0);arm.scale.y=1.78+.06*f;v.head.rotation.x+=.1*f}
+         const f=time%9,step=(a,b)=>smooth(a,b,f);
+         const roll=step(0,2.8),rest=step(2.75,3.6),scoop=step(3.65,4.22),drop=step(4.22,5.48),fold=step(5.54,7.16),reset=step(8,9);
+         const pinch=(step(5.4,6.4)-step(7.16,7.9))*(.85+.15*sin(f*12));
+         const z=.416+.103*sin(f*5)*(1-rest)+.31*rest;
+         pin.position.set(0,.92-.035*rest,z);pin.rotation.x=sin(f*5)*2;
+         pin.scale.setScalar(1-reset);
+         dough.scale.set(.6+.4*roll-.24*fold,2.4-1.4*roll+1.72*fold,1-.59*fold);
+         dough.position.y=.872+.032*fold;
+         dough.scale.multiplyScalar((1-reset)*step(0,.38));
+         pleats.scale.setScalar(fold*(1-reset));
+         filling.position.set(.43*(1-drop),.986-.064*drop+.13*sin(PI*drop),.415);
+         filling.scale.setScalar(scoop*(1-fold));
+         for(const k of [0,1]){
+           const d=k?1:-1,work=step(2.8,3.75);
+           const handX=d*(.187-.106*pinch)+(k?.195*(scoop-drop):0);
+           reach(v,k,handX,.984+(k?.114*sin(PI*drop):0)+.032*pinch,.405+(z-.405)*(1-work))
+         }
+         v.head.rotation.x=.19+.033*sin(f*5)*(1-rest)-.13*step(7,8);
+         v.head.rotation.y=.29*(scoop-drop)
        })
      }
      if(id===24){
@@ -167,7 +216,7 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
        cyl(props,ink,.78,.896,.58,.162,.097);
 
        beats.push(time=>{
-         const f=time%9;
+         const f=(time%12)*.75;
          const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
          const show=ease((f-5.9)/.8)-ease((f-8)/.8);
          plaque.rotation.x=-Math.PI/2+show*1.36;
@@ -198,14 +247,11 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
          brush.position.lerp(new T.Vector3(.035+(44-128)*.568/256,.857,.582-(128-27)*.568/256),back);
          brush.position.y+=.16*(Math.sin(dip*Math.PI)+Math.sin(back*Math.PI));
          brush.rotation.z=(-.26+.75*ease((x-90)/115))*(1-dip)+.34*dip;
-         v.arms[0].rotation.set(-1.72-.39*show,0,-.11);
-         const arm=v.arms[1];
-         const grip=brush.localToWorld(new T.Vector3(0,.31,0));
-         const target=v.root.worldToLocal(grip).sub(arm.position);
-         arm.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),target.clone().normalize());
-         arm.scale.y=Math.min(2.24,target.length()/.292);
+         reach(v,0,-.24-.205*show,.962+.21*show,.37+.128*show);
+         const grip=new T.Vector3(0,.218,0).applyQuaternion(brush.quaternion).add(brush.position);
+         reach(v,1,grip.x,grip.y,grip.z);
          v.head.rotation.y=brush.position.x*.52;
-         v.head.rotation.x=.38-p*.32-.39*show
+         v.head.rotation.x=.205-p*.18-.245*show
        })
      }
      if(id===72){
@@ -248,7 +294,9 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
        for(const tick of beats)tick(time);
        for(const v of cast)if(time<v.until){
          const k=Math.min(1,(v.until-time)*3,(time+2.7-v.until)*3);
-         v.arms[0].rotation.set(-.22,0,-.3-k*(1.84+.23*sin(time*8)))
+         const arm=v.arms[0];
+         arm.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(-.22,0,-2.14-.18*sin(time*6))),smooth(0,1,k));
+         arm.scale.y+=(1.17-arm.scale.y)*k
        }
      }
    }

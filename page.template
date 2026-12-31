@@ -68,7 +68,7 @@ window.townProgress=(function(){
 </div>
 <div id="guide">
 <button id="blessing" title="换一句祝福" aria-live="polite">愿新一年的风，吹来好消息</button>
-<div id="invitation"><button id="enter">进入水晶球 ›</button><button id="hint" aria-label="查看玩法">进镇找居民拜年</button></div>
+<div id="invitation"><button id="enter">进入水晶球 ›</button><button id="board" hidden>✉ 留言板</button><button id="hint" aria-label="查看玩法">进镇找居民拜年</button></div>
 <div id="places" aria-label="移动球内镜头">
 <button data-zoom="-1" aria-label="缩小">−</button>
 <button id="overview" aria-pressed="true">全镇</button><button data-place="0" aria-pressed="false">瑞雪桥</button><button data-place="1">灯市</button><button data-place="2">冰湖</button><button data-place="3">梅林</button>
@@ -85,7 +85,7 @@ window.townProgress=(function(){
 <dialog aria-labelledby="how">
 <button id="close" aria-label="关闭">×</button>
 <h2 id="how">水晶球玩法</h2>
-<p id="playTips"></p>
+<button id="comfort" aria-pressed="false">舒适模式</button><p id="playTips"></p>
 <div id="dots" aria-label="选择瑞雪桥观景角度"><button>雪桥</button><button>灯街</button><button>湖心亭</button><button>年货摊</button><button>松林</button><button>祈福树</button></div>
 <div id="moves">
 <button data-do="lights">点灯笼<span>点亮整条街</span></button>
@@ -112,7 +112,8 @@ window.townProgress=(function(){
 <form id="wishForm" hidden>
 <label for="wishWords" id="privacy">愿望只在此页显示，不会上传</label>
 <textarea id="wishWords" maxlength="32" placeholder="愿新年，胜旧年" rows="3"></textarea>
-<label hidden id="sendChoice"><input id="sendWish" type="checkbox"> 同时给站长留一封私信</label>
+<label hidden id="sendChoice"><input id="sendWish" type="checkbox"> 留言板 · 私发给长往</label>
+<label id="signatureLine" hidden>署名（选填）<input id="signature" type="text" maxlength="12" placeholder="留空即匿名" autocomplete="off"></label>
 <p id="sendNote" role="status" hidden></p>
 <button class="gilt" type="submit">写好，去点灯</button>
 </form>

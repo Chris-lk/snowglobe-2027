@@ -5,14 +5,18 @@ function silkToys(T,group,actor,girl,local=null){
  const sheet=art.silkSheet??=new T.Texture(art.toys27);sheet.needsUpdate=true;sheet.anisotropy=4;
  const profile=art.silkProfile??=new T.Texture(art.profile27);profile.needsUpdate=true;profile.anisotropy=4;
  const mat=new T.ShaderMaterial({
-   side:T.DoubleSide,uniforms:{tint:{value:new T.Color(local?.coat??0xffffff)},style:{value:local?(local.elder?2:1):0},profile:{value:profile},sheet:{value:sheet},blink:{value:0}},
+   side:T.DoubleSide,uniforms:{variant:{value:local?.variant??2},tint:{value:new T.Color(local?.coat??0xffffff)},style:{value:local?(local.elder?2:1):0},profile:{value:profile},sheet:{value:sheet},blink:{value:0}},
    vertexShader:`attribute vec2 rearUV;attribute vec3 flank;varying vec3 profileUV;attribute float facing;varying vec2 front,back;varying float turn;
      void main(){profileUV=flank;front=uv;back=rearUV;turn=facing;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-   fragmentShader:`uniform vec3 tint;uniform float style;uniform sampler2D sheet,profile;varying vec3 profileUV;uniform float blink;varying vec2 front,back;varying float turn;
+   fragmentShader:`uniform float variant;uniform vec3 tint;uniform float style;uniform sampler2D sheet,profile;varying vec3 profileUV;uniform float blink;varying vec2 front,back;varying float turn;
      void main(){
        vec2 pt=front;
        vec2 q=vec2(pt.x*1774.,(1.-pt.y)*887.);
        float cx=q.x>750.?1111.:234.;
+       float zone=1.-smoothstep(.54,1.,length(vec2((abs(q.x-cx)-51.)/47.,(q.y-273.)/42.)));
+       float mood=(variant-2.)*zone;
+       pt.x+=sign(q.x-cx)*mood*.00137;
+       pt.y+=mood*(q.y-273.)*.000066;
        float dx=(abs(q.x-cx)-51.)/34.;
        float dy=(q.y-273.)/31.;
        float lid=blink*(1.-smoothstep(.78,1.1,length(vec2(dx,dy))));
@@ -26,6 +30,8 @@ function silkToys(T,group,actor,girl,local=null){
          rgb=mix(rgb,texture2D(profile,profileUV.xy).rgb,blend);
        }
        if(style>0.){
+         float blush=1.-smoothstep(.0,1.,length(vec2((abs(q.x-cx)-73.)/26.,(q.y-308.)/14.)));
+         rgb=mix(rgb,vec3(1.,.41,.33),blush*.18*smoothstep(.2,.6,turn));
          if(q.y>353. && q.y<755.){
            float cloth=1.-smoothstep(.16,.52,min(rgb.r,rgb.b));
            float l=dot(rgb,vec3(.36,.5,.14));

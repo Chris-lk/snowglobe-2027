@@ -198,9 +198,24 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    const elder=job==='family'&&(road===.75||road===5.25);
    const girl=elder?road===.75:job==='family'&&road===4.5||i%2===1;
    const bunny=job==='walk'&&girl&&i%6===3,cap=elder||bunny||(!girl&&i%4===0)||job==='family'&&road===1.5;
-   const rig=silkToys(T,group,root,girl,{coat,elder,cap});
+   const rig=silkToys(T,group,root,girl,{coat,elder,cap,variant:i%5});
    Object.assign(who,rig,{elder,girl,blink:root.userData.fabric});
    const hat=group(rig.head);
+   const style=i%5;
+   if(!elder){
+     rig.head.scale.multiply(new T.Vector3(.945+.022*style,.982+.012*(i%3),.99));
+     if(!cap&&!girl&&i%3===0){
+       for(const d of [-1,1]){
+         part(hat,specs,0x69301d,d*.135,-.099,.387,1.04,1.04,1);
+         beam(hat,0x69301d,[d*.222,-.089,.38],[d*.368,-.056,0],.009)
+       }
+       beam(hat,gold,[-.042,-.092,.39],[.042,-.092,.39],.009)
+     }
+     if(girl&&!cap&&i%4===1)for(const d of [-1,1]){
+       beam(hat,gold,[d*.33,.26,.26],[d*.412,.066,.23],.008);
+       plush(hat,trim,d*.412,.043,.23,.022,.044,.022)
+     }
+   }
    if(elder){
      const grey=0xbfb4b2;
      if(girl)plush(hat,grey,0,.175,-.035,.432,.234,.414);
@@ -247,7 +262,14 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    batch(hat);
    const scarf=group(rig.body);
    plush(scarf,trim,0,1.248,0,.255,.081,.231);
-   atelier.plum(scarf,.11,1.224,.217,.045,red);batch(scarf);
+   atelier.plum(scarf,.11,1.224,.217,.045,red);if(!elder&&i%3!==1){
+     for(let j=0;j<3;j++){
+       const y=.86-j*.108;
+       beam(scarf,0xffcc6b,[-.058,y,.26],[.058,y,.26],.01);
+       orb(scarf,trim,0,y,.271,.021)
+     }
+   }
+   batch(scarf);
    who.scarf=scarf;
    root.traverse(o=>{if(o.isMesh&&o.material?.uniforms?.blink)o.castShadow=true;if(road===3)o.layers.enable(1)});
    markers.push([root,new T.Vector3(0,1.03,0),'local'+i,.72]);
@@ -264,6 +286,18 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      markers.push([who.lantern,new T.Vector3(),'local'+i,.32])
    }
    if(job==='crackers'){
+     const tube=group(base,x-.72,0,z+.1);
+     cyl(tube,wood,0,.043,0,.21,.086);
+     cyl(tube,red,0,.32,0,.125,.584);
+     for(const y of [.12,.48,.58])cyl(tube,gold,0,y,0,.131,.036,true);
+     cyl(tube,0x301410,0,.615,0,.109,.012);
+     beam(tube,gold,[.1,.534,0],[.255,.69,0],.015);
+     batch(tube);
+     who.tube=tube;
+     who.rocket=group(base,x-.72,.59,z+.1);
+     cyl(who.rocket,red,0,.176,0,.082,.34);
+     cyl(who.rocket,gold,0,.24,0,.085,.054,true);
+     part(who.rocket,coneGeo,gold,0,.425,0,.125,.18,.125);batch(who.rocket);
      who.line='一串爆竹辞旧岁，祝你开年有喜！';
      const rack=group(base,x+.88,0,z);
      cyl(rack,wood,.38,.86,0,.043,1.72);box(rack,gold,.17,1.7,0,.55,.048,.059);
@@ -314,7 +348,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      }
      const pos=root.getWorldPosition(new T.Vector3());
      if(job==='walk'&&v.z<12&&!hello){
-       const chat=time%18;
+       const chat=(time+v.road*3.8)%18;
        if(chat<3.25&&Math.abs(v.z-8.76)<.2){
          const friend=locals[i+(v.x<0?1:-1)];
          if(friend&&Math.abs(friend.root.position.z-root.position.z)<1.96){
@@ -330,7 +364,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      }
      const diff=direction-root.rotation.y;
      const turn=Math.atan2(sin(diff),cos(diff)),ease=1-Math.exp(-dt*9);
-     root.rotation.y+=turn*ease;
+     root.rotation.y+=Math.sign(turn)*Math.min(Math.abs(turn)*ease,dt*2.85);
      const approach=(key,value)=>v[key]=(v[key]??0)+(value-(v[key]??0))*ease;
      const stride=approach('stride',Math.sqrt(moving)),chat=approach('chat',+chatting);
      const greet=approach('greet',hello?Math.min(1,(v.until-time)*4):0);
@@ -345,7 +379,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      v.body.position.y=.014*stride*pace*pace;
      v.head.position.y=1.304+v.body.position.y;
      v.head.rotation.y+=Math.max(-.34,Math.min(.34,turn*.3));
-     v.head.rotation.x+=.19*tidy+.084*speak*sin(time*7)+.066*greet*sin(time*4);
+     v.head.rotation.x+=.19*tidy+.045*speak*sin(time*4.2)+.066*greet*sin(time*4);
      v.scarf.position.y=tidy*(.036+.019*sin(time*5));
      for(let k=0;k<2;k++){
        const side=k?1:-1,leg=legs[k],arm=arms[k];
@@ -363,6 +397,13 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
        }
      }
      const salute=job==='walk'&&v.x<0?1:0;
+     if(chat>.01){
+       const exchange=chat*(.5+.5*cos(time*2.05+v.road+(v.x<0?0:PI)))**3;
+       arms[1].rotation.z+=1.21*exchange;
+       arms[1].rotation.x-=.31*exchange;
+       v.head.rotation.z+=.052*exchange;
+       v.head.rotation.x+=.077*(chat-exchange)*sin(time*3)
+     }
      arms[salute].rotation.z+=(salute?1:-1)*greet*(2.01+.24*sin(time*8));
      if(v.lantern){
        const cycle=v.clock%8,lift=job==='lamp'?1:Math.min(1,cycle/2,(8-cycle)/1.7);
@@ -373,6 +414,33 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
        v.bulb.material.color.setHex(hello||Number.isFinite(lampAt)?0xff6416:0x921015)
      }
      if(v.sparks){
+       const q=time-(v.launchAt??-100);
+       const prep=q>=0&&q<3.45;
+       v.tube.visible=prep;v.rocket.visible=prep&&q<2.02;
+       if(prep){
+         const smooth=(a,b)=>{const u=Math.min(1,Math.max(0,(q-a)/(b-a)));return u*u*(3-2*u)};
+         const set=smooth(0,.84),light=smooth(.78,1.19)-smooth(1.23,1.66),retreat=smooth(1.18,1.8)-smooth(2.75,3.42);
+         const rocket=v.rocket;
+         rocket.position.set(v.x-.44-.28*set, .59+.39*(1-set)+.16*sin(PI*set)+Math.max(0,q-1.82)**2*17,v.z+.1);
+         root.position.x=v.x+.32*retreat-.095*light;
+         root.rotation.x=.16*light;
+         v.head.rotation.x=.25*light-.55*retreat;
+         const target=new T.Vector3(rocket.position.x,.74+.32*(1-set),v.z+.1);
+         target.lerp(new T.Vector3(v.x-.46,.69,v.z+.1),light);
+         const arm=arms[0],reach=root.worldToLocal(v.tube.parent.localToWorld(target)).sub(arm.position);
+         const relax=smooth(1.22,1.72);
+         reach.lerp(new T.Vector3(-.09,-.34,.02),relax);
+         arm.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),reach.clone().normalize());
+         arm.scale.y=Math.min(1.94,reach.length()/.325);
+         v.sparks.forEach((m,j)=>{
+           const u=(q*3+j*.162)%1;
+           m.visible=q>1.15&&q<2.05;
+           m.position.set(v.x-.465-.255*smooth(1.18,1.66)+.135*u*cos(j*2),.69+.177*u*sin(j*2),v.z+.13);
+           m.scale.setScalar(.029*(1-u))
+         });
+         continue
+       }
+       arms[0].scale.y=1.17;
        const age=time-v.lit-.53;
        const done=Math.max(0,Math.min(12,Math.floor(age*6)+1));
        v.packets.forEach((b,j)=>b.visible=age>3||j<12-done);

@@ -34,21 +34,29 @@ function leaveShow(){
 function startActivity(id){
  if(id==='gala'){
    if(!walking)enterTown();
-   launchSky(w*(.29+random()*.42),h*(.23+.085*random()));
+   const master=island.locals.find(v=>v.job==='crackers');
+   if(t-(master.launchAt??-100)<3.45){launchSky(w*.5,h*.24);return}
+   if(comfortable&&walking&&!stillMotion.matches)view.animate?.([{opacity:.35},{opacity:1}],{duration:390,easing:'ease-out'});
+   visit(0,false);setFree(false);
+   walk.pos.set(.06,1.44,8.85);walk.yaw=0;walk.pitch=-.145;
+   master.launchAt=t;master.lit=-10;
+   launchSky(w*(.29+random()*.42),h*(.23+.085*random()),2.02,master.rocket);
    announce('继续点头顶夜空，烟花跟着你放');return
  }
  if(id==='crackers'){
    if(!walking)enterTown();
    visit(0,false);setFree(false);
    walk.pos.set(.685,1.44,8.94);walk.yaw=0;walk.pitch=-.145;
+   island.locals.find(v=>v.job==='crackers').launchAt=-100;
+   shots=shots.filter(s=>!s.origin||s.start<=t);
    helloLocal(island.locals.findIndex(v=>v.job==='crackers'));return
  }
  if(id==='card'){captureCard();return}
- if(id==='lantern'){
-   $('#sendWish').checked=false;$('#sendNote').hidden=true;
+ if(id==='lantern'||id==='board'){
+   $('#sendWish').checked=mailEnabled&&id==='board';$('#sendNote').hidden=true;
    $('#sendChoice').hidden=!mailEnabled;
-   $('#privacy').textContent=mailEnabled?'默认只在本机放灯。勾选后，点「写好，去点灯」即提交给 Cloudflare 审核，通过后仅站长可查看。请勿填写敏感信息。':'愿望只在此页显示，不会上传';
-   openSheet('wishForm','新年心愿');$('#wishWords').focus();return}
+   refreshWish();
+   openSheet('wishForm',mailEnabled?'许愿灯 · 私密留言板':'新年心愿');$('#wishWords').focus();return}
  cleanMode(id);
  if(id==='film'){
    former={walking,walk:{...walk,pos:walk.pos.clone()},angle,target,zoom,elevation};
@@ -61,6 +69,17 @@ $('#festival').onclick=e=>{const button=e.target.closest('[data-feature]');if(bu
 const mailbox='https://chris-lk-wishes-2027.pages.dev/wish';
 const mailEnabled=!!mailbox&&location.origin==='https://chris-lk.github.io';
 let sending=null;
+$('#board').hidden=!mailEnabled;
+$('#board').onclick=()=>startActivity('board');
+$('#sendWish').onchange=refreshWish;
+function refreshWish(){
+ const share=mailEnabled&&$('#sendWish').checked;
+ $('#signatureLine').hidden=!share;
+ $('#wishWords').placeholder=share?'给长往写一句话（最多 32 字）':'愿新年，胜旧年';
+ $('#wishForm button').textContent=share?'发送私信，去点灯':'写好，去点灯';
+ $('#privacy').textContent=share?'这条留言会私发给长往，不会公开。':'心愿只在本机放飞，不会上传。'+(mailEnabled?'想给长往留言，请勾选下方留言板。':'');
+ $('#sendNote').hidden=true
+}
 studio.addEventListener('close',()=>{sending?.abort()});
 $('#wishForm').onsubmit=async e=>{
  e.preventDefault();
@@ -70,25 +89,25 @@ $('#wishForm').onsubmit=async e=>{
  const share=mailEnabled&&send.checked;
  if(share){
    note.hidden=false;
-   if(!$('#wishWords').value.trim()){note.textContent='先写一句想留给站长的话吧。';return}
+   if(!$('#wishWords').value.trim()){note.textContent='先写一句想留给长往的话吧。';return}
    sending=new AbortController();
    const timer=setTimeout(()=>sending?.abort(),15000);
-   button.disabled=send.disabled=$('#wishWords').disabled=true;
-   note.textContent='正在审核留言…';
+   button.disabled=send.disabled=$('#signature').disabled=$('#wishWords').disabled=true;
+   note.textContent='正在发送留言…';
    try{
-     const res=await fetch(mailbox,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:wishWords}),signal:sending.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+     const res=await fetch(mailbox,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:wishWords,signature:$('#signature').value.trim()}),signal:sending.signal,credentials:'omit',referrerPolicy:'no-referrer'});
      if(res.status!==201){
-       note.textContent=([400,422].includes(res.status)?'留言未通过，请换一句。':res.status===429?'发送太频繁，请稍后再试。':'审核暂不可用。')+'也可以取消勾选，只在本机放灯。';return
+       note.textContent=([400,422].includes(res.status)?'留言未通过，请换一句。':res.status===429?'发送太频繁，请稍后再试。':'暂时无法发送。')+'也可以取消勾选，只在本机放灯。';return
      }
    }catch{
      note.textContent='暂时无法确认送达。可取消勾选，只在本机放灯。';return
    }finally{
      clearTimeout(timer);sending=null;
-     button.disabled=send.disabled=$('#wishWords').disabled=false
+     button.disabled=send.disabled=$('#signature').disabled=$('#wishWords').disabled=false
    }
  }
  if(!studio.open)return;
- $('#wishWords').value='';cleanMode('lantern');beginRitual();
+ $('#signature').value='';$('#wishWords').value='';cleanMode('lantern');beginRitual();
  if(share)cue.textContent='私信已送达 · 点亮心愿灯'
 };
 addEventListener('keydown',e=>{

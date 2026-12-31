@@ -35,20 +35,26 @@ function rocket(x,y,start,index){
  const colors=['#ffbc56','#ff5977','#80e8df','#efaeff','#ff9238'];
  shots.push({x,y,start,index,color:colors[index%5],popped:false})
 }
-function launchSky(x,y){
- if(shots.length>=12||shots.length&&t-shots[shots.length-1].start<.12)return;
- soundReady();walk.wave=t;
- rocket(clamp(x/w,.04,.96),clamp(y/h,.09,.55),t,Math.floor(t*5));
+function launchSky(x,y,delay=0,origin=null){
+ if(shots.length>=12||shots.length&&t-(shots[shots.length-1].at??shots[shots.length-1].start)<.12)return;
+ soundReady();if(!delay)walk.wave=t;
+ rocket(clamp(x/w,.04,.96),clamp(y/h,.09,.55),t+delay,Math.floor(t*5));
+ Object.assign(shots[shots.length-1],{at:t,origin})
 }
 function paintSkyShots(){
  const u=min(w,h),scale=u*.14,floor=h*.76;
    for(const shot of shots){
-     const q=t-shot.start;if(q<0||q>3.5)continue;
+     const q=t-shot.start;
+     if(shot.origin&&q<0){
+       const p=shot.origin.getWorldPosition(new THREE.Vector3()).project(island.camera);
+       if(p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1){shot.sx=(1+p.x)/2;shot.sy=(1-p.y)/2}
+     }
+     if(q<0||q>3.5)continue;
      const x=shot.x*w,y=shot.y*h;
      if(q<.91){
        for(let i=0;i<27;i++){
          const p=clamp((q-i*.006)/.91);
-         const xx=(w/2+.58*scale)*(1-p)+x*p,yy=(floor-.48*scale)*(1-p)+y*p;
+         const xx=(shot.sx!==undefined?shot.sx*w:w/2+.58*scale)*(1-p)+x*p,yy=(shot.sy!==undefined?shot.sy*h:floor-.48*scale)*(1-p)+y*p;
          ball(xx+sin(i*4)*1.3,yy,2.2-i*.073,'#ffce70');if(!i)glow(xx,yy,19,'#ff8531',.86)
        }
      }else{

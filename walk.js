@@ -25,6 +25,7 @@ function setFree(free,viewMode=free?'free':'first'){
    walk.pos.y=1.44;walk.pitch=-.095
  }
  walk.free=free;$('#lift').hidden=!free;
+ if(walk.view!==viewMode){walk.boom=undefined;walk.lift=0;walk.shoulder=0;walk.eye=0}
  walk.view=viewMode;
  for(const b of perspective.children)b.setAttribute('aria-pressed',String(b.dataset.view===viewMode))
 }
@@ -53,6 +54,7 @@ function nextGreeting(id){
 function visit(id,hello=true){
  endTour();
  const stop=stops[id],a=stop.a*step,r=stop.z+(id?4.36:5.39);
+ walk.boom=undefined;walk.eye=0;walk.shoulder=0;walk.lift=0;
  const offset=id===1||id===3?.24:0;
  walk.pos.set(r*sin(a)+offset*cos(a),1.44,r*cos(a)-offset*sin(a));walk.yaw=a;walk.pitch=-.095;walk.magnification=1;
  clearInput();walk.greetAt=-100;if(hello)wish(nextGreeting(id))
@@ -257,12 +259,12 @@ function stroll(dt){
    facing+=Math.atan2(sin(a-facing),cos(a-facing))*blend*blend*(3-2*blend)
  }
  const diff=facing-walk.yaw,turn=Math.atan2(sin(diff),cos(diff));
- const limit=compactGPU?.275:feature==='film'?.32:.35;
+ const limit=comfortable?.21:compactGPU?.275:feature==='film'?.32:.35;
  const desired=clamp(turn*1.27,-limit,limit);
  const rate=tour.rate=(tour.rate||0)+(desired-(tour.rate||0))*(1-Math.exp(-dt*5.5));
  walk.yaw+=rate*dt;
  walk.pitch+=((focus?-.092:-.055)-walk.pitch)*(1-Math.exp(-dt*.95));
- if(feature==='film')walk.magnification+=((focus?1.012:.94)-walk.magnification)*(1-Math.exp(-dt*.84));
+ if(!comfortable&&feature==='film')walk.magnification+=((focus?1.012:.94)-walk.magnification)*(1-Math.exp(-dt*.84));
  if(d<.075){
    if(pause){
      if(abs(turn)>.12)return;
@@ -284,7 +286,7 @@ function stroll(dt){
  if(abs(turn)>1.13&&walk.view!=='follow'){
    tour.pace=0;return
  }
- const speed=(compactGPU?1.12:walk.view==='follow'?1.22:1.38)*(pause?clamp(Math.sqrt(d/1.45),.23,1):1)*clamp(1.3-abs(turn),.25,1);
+ const speed=(comfortable?.96:compactGPU?1.12:walk.view==='follow'?1.22:1.38)*(pause?clamp(Math.sqrt(d/1.45),.23,1):1)*clamp(1.3-abs(turn),.25,1);
  tour.pace=(tour.pace||0)+(speed-(tour.pace||0))*(1-Math.exp(-dt*2.4));
  const stride=min(d,dt*tour.pace),x=p.x,z=p.z;
  moveWalk((dx*cos(walk.yaw)-dz*sin(walk.yaw))*stride/d,(-dx*sin(walk.yaw)-dz*cos(walk.yaw))*stride/d,0);
@@ -326,7 +328,7 @@ function renderWalk(dt){
  const startX=walk.pos.x,startZ=walk.pos.z;
  if(!dialog.open){
    const dx=sticks.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),dz=sticks.y+key('KeyW','ArrowUp')-key('KeyS','ArrowDown');
-   let d=dt*(walk.free?(compactGPU?2.45:4.1):(compactGPU?1.48:1.85))/max(1,Math.hypot(dx,dz));
+   let d=dt*(comfortable?(walk.free?1.68:1.18):walk.free?(compactGPU?2.45:4.1):(compactGPU?1.48:1.85))/max(1,Math.hypot(dx,dz));
    if(dx||dz)endTour();
    if(tour)stroll(dt);
    else moveWalk(dx*d,dz*d,(sticks.up+key('KeyE')-key('KeyQ'))*dt*1.86)
