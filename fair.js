@@ -67,105 +67,120 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
      if(time-showAt[id]<3)vendor.arms[0].rotation.z=-2.2+.37*sin(time*10)
    })
  }
- function mask(base){
-   const face=group(base),jaw=group(base,0,-.22,.26),color=gold;
-   orb(face,color,0,.08,0,.61,.53,.53);
-   for(let k=0;k<18;k++){
-     const a=k*PI/9;
-     orb(face,red,.59*sin(a),.1+.48*cos(a),-.05,.162)
-   }
-   for(let d of [-1,1]){
-     const x=d*.318;
-     orb(face,black,x,.16,.437,.278,.267,.092);
-     orb(face,fur,x,.16,.485,.23,.218,.085);
-     orb(face,jade,x,.16,.55,.159,.157,.058);
-     orb(face,black,x,.16,.59,.112,.118,.03);
-     orb(face,0xffffff,x-.048,.21,.615,.04,.044,.024,true);
-     for(let j=0;j<5;j++)orb(face,red,d*(.121+.114*j),.36+.073*sin(j*.94),.51,.095);
-     {
-       beam(face,gold,[x,.42,0],[d*.51,.99,-.19],.056,true);
-       beam(face,gold,[d*.43,.73,-.1],[d*.74,.87,-.11],.048,true);
-       beam(face,light,[d*.24,-.13,.65],[d*.94,.08,.71],.022,true)
-     }
-     orb(face,black,d*.13,-.1,.761,.063,.045,.038);
-     part(face,coneGeo,fur,d*.265,-.232,.7,.066,.168,.065).rotation.z=PI;
-   }
-   orb(face,jade,0,-.112,.563,.39,.152,.222);
-   orb(face,gold,0,.496,.38,.162);
-   orb(face,jade,0,.495,.506,.094);
-   orb(jaw,red,0,-.11,.261,.36,.098,.24);
-   for(let j=-4;j<=4;j++)cyl(jaw,gold,j*.068,-.27,.31,.039,.31-.037*Math.abs(j));
-   batch(face);batch(jaw);return jaw
- }
+ // A continuous silk sleeve shared by the stage and the moving procession.
  function dance(id,base){
-   const puppet=group(base),head=group(puppet),jaw=mask(head);
-   const count=14,train=[];
-   for(let j=0;j<count;j++){
-     const segment=group(puppet),size=.31-j*.008;
-     orb(segment,j%2?red:0xe53e12,0,0,0,size,size,size);
-     cyl(segment,gold,0,0,0,size*1.02,.069,true).rotation.z=PI/2;
-     part(segment,coneGeo,gold,0,size,0,.079,.22,.089,true);
-     batch(segment);train.push(segment)
+   const puppet=group(base),head=group(puppet),face=group(head),jaw=group(head,0,-.13,.12);
+   const vermilion=0xdd2614,butter=0xffdc83,ivory=0xffefca,ink=0x391320;
+   function curl(parent,col,points,r){
+     const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+     part(parent,new T.TubeGeometry(path,16,r,6),col,0,0,0,1,1,1)
    }
-   const legs=[];
-   for(let j=0;j<4;j++){
-     const leg=group(puppet);
-     {
-       beam(leg,wood,[.174,.38,.152],[.235,1.46,.04],.023);
-       for(const d of [-1,1]){
-         cyl(leg,black,d*.083,.172,0,.064,.196);
-         orb(leg,wood,d*.083,.079,.043,.075,.075,.096)
-       }
-       orb(leg,red,0,.392,0,.183,.213,.145);
-       orb(leg,gold,0,.511,0,.172,.045,.16);
-       orb(leg,0xffc591,0,.69,0,.184,.181,.165);
-       orb(leg,red,0,.805,0,.199,.104,.179);
-       orb(leg,gold,0,.903,0,.044);
-       for(const d of [-1,1]){
-         orb(leg,black,d*.065,.67,.152,.018,.026,.018);
-         orb(leg,red,d*.148,.45,.084,.065,.127,.074);
-         orb(leg,0xffcd8b,d*.144,.54,.15,.055)
-       }
+   orb(face,vermilion,0,.04,0,.47,.398,.434);
+   orb(face,0xa41012,0,.02,-.195,.442,.383,.372);
+   orb(face,ink,0,-.118,.345,.33,.084,.252);
+   orb(jaw,red,0,-.062,.232,.306,.084,.256);
+   orb(jaw,0xfa6852,0,-.01,.253,.26,.057,.221);
+   orb(face,butter,0,-.04,.418,.335,.129,.241);
+   orb(face,0xf8521c,0,.006,.469,.31,.13,.218);
+   for(const d of [-1,1]){
+     // Twig antlers, swept ears and silk streamers.
+     curl(face,gold,[[d*.219,.31,-.117],[d*.315,.499,-.185],[d*.302,.63,-.264],[d*.42,.77,-.336]],.046);
+     curl(face,butter,[[d*.31,.539,-.192],[d*.46,.59,-.202],[d*.516,.676,-.246]],.032);
+     orb(face,butter,d*.416,.77,-.336,.049);
+     orb(face,0xd81b10,d*.435,.274,-.128,.114,.237,.099).rotation.z=-d*.9;
+     orb(face,gold,d*.453,.29,-.055,.072,.174,.056).rotation.z=-d*.9;
+     for(let i=0;i<5;i++){
+       const a=i*.6;
+       orb(face,i%2?0xf96c18:gold,d*(.31+.135*sin(a)),.306-.132*i,-.246,.145,.139,.309).rotation.x=.54-i*.275
      }
-     batch(leg);legs.push(leg)
+     orb(face,ivory,d*.28,.133,.265,.205,.194,.161);
+     orb(face,0xa2440f,d*.296,.138,.342,.155,.159,.113);
+     orb(face,ink,d*.295,.15,.377,.131,.14,.102);
+     orb(face,0xfffbee,d*.295-.043,.204,.467,.044,.048,.028,true);
+     orb(face,butter,d*.295+.039,.103,.471,.018,.018,.013,true);
+     curl(face,ivory,[[d*.1,.268,.366],[d*.24,.355,.325],[d*.41,.35,.24],[d*.54,.39,.116]],.047);
+     orb(face,ink,d*.136,.051,.659,.053,.034,.019);
+     orb(face,ivory,d*.22,-.124,.493,.036,.052,.033);
+     curl(face,butter,[[d*.22,-.027,.576],[d*.454,-.019,.536],[d*.715,.083,.293],[d*.764,.16,.15],[d*.673,.172,.122]],.016);
+     for(let i=0;i<3;i++)orb(face,ivory,d*(.322+i*.049),-.079-i*.039,.217-i*.079,.074,.076,.171).rotation.x=-.57
    }
-   head.scale.setScalar(.76);
-   shadow(base,0,0,4.16,1.6,.032);
-   mark(head,id,0,0,0,1.04);mark(base,id,0,1.19,0,1.5);
+   orb(face,gold,0,.336,.265,.119,.137,.077);
+   orb(face,jade,0,.344,.317,.079,.096,.049);
+   for(let i=-3;i<=3;i++)orb(jaw,i%2?butter:ivory,i*.049,-.159,.27,.036,.151-.016*Math.abs(i),.046).rotation.x=.44;
+   batch(face);batch(jaw);head.scale.setScalar(.77);
+   const tex=document.createElement('canvas');tex.width=1024;tex.height=256;
+   const pen=tex.getContext('2d'),shade=pen.createLinearGradient(0,0,0,256);
+   for(const [p,c] of [[0,'#a81a0a'],[.25,'#ffba46'],[.44,'#e32812'],[.68,'#a90d0b'],[.75,'#ffb741'],[1,'#a81a0a']])shade.addColorStop(p,c);
+   pen.fillStyle=shade;pen.fillRect(0,0,1024,256);
+   for(let i=0;i<=16;i++)for(let j=0;j<=8;j++){
+     const x=i*64+(j%2)*32,y=j*32;
+     pen.beginPath();pen.arc(x,y,32,-PI/2,PI/2);
+     pen.lineWidth=5;pen.strokeStyle='#ffd979';pen.stroke();
+     pen.beginPath();pen.arc(x,y,22,-1.25,1.25);pen.lineWidth=2;pen.strokeStyle='#ff8834';pen.stroke()
+   }
+   pen.fillStyle='#ffcf68';pen.fillRect(0,32,1024,64);
+   pen.fillStyle='#cf6119';for(let k=0;k<30;k++)pen.fillRect(k*36,32,3,64);
+   const geom=new T.BufferGeometry(),N=48,M=16,uv=[],indices=[],vertices=new T.BufferAttribute(new Float32Array((N+1)*(M+1)*3),3);
+   for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){
+     const k=i*(M+1)+j;uv.push(i/N,j/M);
+     if(i*j)indices.push(k-M-2,k-1,k,k-M-2,k,k-M-1)
+   }
+   geom.setAttribute('position',vertices);geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geom.setIndex(indices);
+   geom.boundingSphere=new T.Sphere(new T.Vector3(0,1.72,0),2.55);
+   vertices.setUsage(T.DynamicDrawUsage);
+   puppet.add(new T.Mesh(geom,new T.MeshBasicMaterial({map:new T.CanvasTexture(tex)})));
+   const tail=group(puppet);
+   for(let j=-2;j<=2;j++){
+     orb(tail,j%2?gold:vermilion,.079,.056*j,0,.23-.026*Math.abs(j),.067,.066).rotation.z=j*.31
+   }
+   batch(tail);
+   const parade=group(world),float=puppet.clone();parade.add(float);float.scale.setScalar(.69);
+   float.position.set(0,0,18.58);float.rotation.y=PI;
+   puppet.scale.setScalar(.82);
+   const crews=[puppet,float].map((parent,k)=>Array.from({length:4},(_,i)=>{
+     const root=group(parent),rig=silkToys(T,group,root,!!(i%2),{coat:[0xbd1321,0xe04114,0x146459,0xb91d35][i],variant:i});
+     root.scale.setScalar(.534);
+     const pole=group(parent);
+     cyl(pole,0x7e230d,0,.5,0,.018,1);cyl(pole,gold,0,.91,0,.024,.067,true);batch(pole);
+     shadow(root,0,0,1.6,1.01,.026);
+     return {root,rig,pole}
+   }));
+   mark(head,id,0,0,0,.76);mark(base,id,0,1.19,0,1.5);mark(float,id,0,1.2,0,1.22);
    point(id/16,0,14.45,1.62,2.1);
-   {
-     // Keep the stage show available while the lantern troupe follows the promenade.
-     const parade=group(world),float=puppet.clone();parade.add(float);
-     float.scale.setScalar(.68);
-     mark(float,32,0,1.2,0,1.22);
-     shadow(parade,0,18.58,3.22,1.26,.039);
-     beats.push(time=>{
-       const a=time*.09;
-       parade.rotation.y=a;
-       float.position.set(0,0,18.58);
-       float.rotation.y=Math.PI;
-       float.children.forEach((member,k)=>{
-         member.position.copy(puppet.children[k].position);
-         member.rotation.copy(puppet.children[k].rotation);
-         if(k===0)member.rotation.y=-1.21+.25*sin(time*2);
-         if(k>=15)member.rotation.y=-1.35
-       })
-     })
-   }
+   const top=new T.Vector3(),up=new T.Vector3(0,1,0),hand=new T.Vector3();
    beats.push(time=>{
-     const play=time-showAt[id]<3,speed=play?6:2.2,u=time*2.2;
-     puppet.position.x=.17*sin(u*.73);
-     head.rotation.y=.28*sin(u);head.rotation.z=.135*sin(u+.4);
-     head.rotation.x=.1+.19*sin(time*speed);
-     jaw.rotation.x=.24+.23*sin(time*speed*2);
-     {base.position.x=1.08*sin(time*.46);base.position.z=14.45+.91*sin(time*.72);base.rotation.y=.21*cos(time*.46)}
-     {
-       head.position.set(-1.19+.18*cos(u),1.52+.29*sin(u),.19);
-       train.forEach((s,j)=>s.position.set(-1.12+j*.211,1.54+.32*sin(u-j*.51),-.04+.15*cos(u-j*.51)))
+     const play=time-showAt[id]<3,u=time*2.12,amp=.216+(play?.082:0);
+     const height=f=>1.72+amp*sin(u-6.72*f)+.085*cos(u*.42);
+     const depth=f=>.064+.15*cos(u-5*f);
+     base.position.x=.055+.081*sin(time*.6);base.position.z=14.06+.117*sin(time*.73);base.rotation.y=.06*cos(time*.6);
+     parade.rotation.y=time*.09;
+     for(let i=0;i<=N;i++){
+       const f=i/N,y=height(f),z=depth(f),r=(.235-.078*f)*(1-.77*Math.pow(f,9));
+       for(let j=0;j<=M;j++){
+         const a=j*2*PI/M,ridge=j===4?.055*(1-cos(i*PI/2)):0;
+         vertices.setXYZ(i*(M+1)+j,-1.05+2.49*f,y+(r+ridge)*sin(a),z+r*cos(a))
+       }
      }
-     legs.forEach((leg,j)=>{
-       leg.position.set(-1.12+j*.69,.056*Math.max(0,sin(u*2+j*PI)),0)
-     })
+     vertices.needsUpdate=true;
+     for(const [k,parent] of [puppet,float].entries()){
+       const [h,,end]=parent.children;
+       h.position.set(-1.075,height(0),depth(0)+.12);
+       h.rotation.set(-.056+.091*sin(u), (k?-1.32:-.33)+.19*sin(u*.8),.066*sin(u));
+       h.children[1].rotation.x=.09+.082*sin(u*2);
+       end.position.set(1.42,height(1),depth(1));end.rotation.z=-.48*cos(u-6.72);
+       crews[k].forEach(({root,rig,pole},i)=>{
+         const f=i*.297,x=-1.05+2.49*f,phase=time*(k?5.4:3.2)+i*2.4;
+         root.position.set(x-.173,.005,0);root.rotation.y=k?-1.21:.063;
+         rig.head.rotation.set(-.14+.058*sin(phase*.55),.096*sin(phase),0);
+         root.userData.fabric.value=Math.max(0,1-Math.abs((time+i*.83)%4.1-1.74)*10);
+         rig.legs.forEach((leg,n)=>leg.rotation.x=(n?1:-1)*(k?.34:.12)*sin(phase));
+         rig.arms[0].rotation.x=-.39+.23*sin(phase);
+         const arm=rig.arms[1];arm.rotation.x=-1.49-.25*sin(u-6.72*f);arm.rotation.z=.24;
+         hand.set(-.02,-.354,.026).applyEuler(arm.rotation).add(arm.position).multiplyScalar(.534).applyEuler(root.rotation).add(root.position);
+         top.set(x,height(f),depth(f)).sub(hand);
+         pole.position.copy(hand);pole.scale.y=top.length();pole.quaternion.setFromUnitVectors(up,top.normalize())
+       })
+     }
    })
  }
  for(const id of [8,32,64,88]){

@@ -261,12 +261,29 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
          for(let d of [-1,1])cyl(props,gold,j*.411,y+d*.175,.55,.104,.042,true)
        }
        const cat=group(stall,.94,0,.989);
-       orb(cat,0xf39437,0,.184,0,.332,.156,.17);orb(cat,0xffad57,-.208,.305,0,.161);
-       for(let d of [-1,1]){
-         part(cat,coneGeo,0xe48639,-.211+.101*d,.466,0,.072,.138,.063);
-         orb(cat,ink,-.207+d*.058,.319,.148,.033,.009,.011)
+       const marmalade=0xef8839,cream=0xffebc5,tabby=0xa84420;
+       orb(cat,marmalade,.038,.185,-.015,.313,.182,.207);
+       orb(cat,cream,-.074,.133,.064,.191,.106,.146);
+       for(let j=-1;j<=1;j++)orb(cat,tabby,.106+j*.074,.301,.037,.019,.057,.095).rotation.x=.51;
+       for(let d of [-1,1])orb(cat,cream,-.185+d*.091,.087,.176,.082,.061,.084);
+       orb(cat,marmalade,-.181,.279,.082,.203,.178,.17);
+       for(const d of [-1,1]){
+         const x=-.181+d*.129;
+         part(cat,coneGeo,marmalade,x,.43,.067,.09,.186,.071).rotation.z=-.27*d;
+         part(cat,coneGeo,0xffb18d,x,.439,.102,.061,.124,.047).rotation.z=-.27*d;
+         orb(cat,cream,-.181+d*.045,.242,.222,.069,.055,.04);
+         for(let j=-1;j<=1;j++)orb(cat,ink,-.181+d*.081+j*.019,.302-.008*j*j,.242-j*d*.007,.014,.008,.009).rotation.z=-j*.51;
+         for(let j=0;j<2;j++)beam(cat,cream,[-.181+d*.087,.243-j*.024,.231],[-.181+d*.212,.262-j*.047,.211],.004);
+         orb(cat,tabby,-.181+d*.068,.404,.177,.015,.049,.022).rotation.x=-.51
        }
-       orb(cat,ice,-.212,.27,.147,.066,.037,.018);batch(cat);
+       orb(cat,0xbd593d,-.181,.257,.265,.019,.014,.012);
+       orb(cat,red,-.142,.173,.044,.18,.058,.165);
+       orb(cat,gold,-.053,.161,.204,.034);
+       for(let j=0;j<12;j++){
+         const a=j*.206;
+         orb(cat,j>8?cream:j%3?marmalade:tabby,.135+.198*cos(a),.09+.035*cos(a),.222*sin(a),.069,.065,.064)
+       }
+       batch(cat);
        beats.push(time=>{
          cat.scale.y=1+.035*sin(time*2.6);
          v.arms[1].rotation.set(-2.04-.09*sin(time*1.8),-.36,.14);

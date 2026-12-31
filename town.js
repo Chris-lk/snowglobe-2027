@@ -49,13 +49,23 @@ async function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo
    cyl(l,red,0,-.358,0,.037,.208);orb(l,gold,0,-.295,0,.051);
    return l
  }
+ // The skirt of each snow-laden bough curves down at the tips.
+ const branches=new T.CylinderGeometry(.018,1,1,24,2);
+ const tips=branches.attributes.position;
+ for(let i=0;i<tips.count;i++){
+   const x=tips.getX(i),y=tips.getY(i),z=tips.getZ(i),r=Math.hypot(x,z),a=Math.atan2(z,x);
+   const lobe=.5+.5*cos(a*8),bulge=1-.23*lobe*r+.42*(1-r);
+   tips.setXYZ(i,x*bulge,y+.187*lobe*r*r,z*bulge)
+ }
+ branches.computeVertexNormals();
  function fir(g,x,z,k){
    const p=group(g,x,0,z);p.scale.setScalar(k);
    cyl(p,wood,0,.5,0,.112,1);
    for(let j=0;j<3;j++){
      const r=.81-.172*j;
-     part(p,coneGeo,green,0,1+j*.54,0,r,1.35,r);
-     part(p,coneGeo,ice,0,1.15+j*.54,0,r*.92,1.27,r*.92)
+     const geo=branches;p.rotation.y=x+z;
+     part(p,geo,green,0,1+j*.54,0,r,1.35,r);
+     part(p,geo,ice,0,1.138+j*.54,0,r*.986,1.29,r*.986)
    }
  }
  const horizon=group(world);
