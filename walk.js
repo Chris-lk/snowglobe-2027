@@ -12,16 +12,29 @@ function mode(value){
  $('#walkUI').hidden=!value;$('#guide').hidden=value;
  if(!value)fit();
  $('#enter').hidden=value;$('#reset').hidden=!value;
- view.ariaLabel=value?'小镇漫游。摇杆或 WASD 移动，拖动转头，升降调整高度':'转动水晶球，点击小羊和灯笼互动';
+ view.ariaLabel=value?'摇杆或 WASD 移动，拖动转头，点居民拜年，右下角切换视角':'转动水晶球，点击小羊和灯笼互动';
  sparks.length=0
 }
+const perspective=$('#perspective');
+function setFree(free){
+ clearInput();
+ if(!free){
+   if(!allowed(walk.pos.x,1.44,walk.pos.z))visit(Math.max(0,nearby),false);
+   walk.pos.y=1.44;walk.pitch=-.095
+ }
+ walk.free=free;$('#lift').hidden=!free;
+ perspective.textContent=(free?'自由视角':'人物视角')+' ⇄';
+ perspective.setAttribute('aria-pressed',String(free));
+ perspective.title=free?'切换到人物视角':'切换到自由视角'
+}
+perspective.onclick=()=>setFree(!walk.free);
 function enterTown(){
  if(!island)return;
- mode(true);walk.yaw=angle;walk.pitch=-.082;walk.magnification=1;walk.greetAt=-100;
+ mode(true);setFree(false);walk.yaw=angle;walk.pitch=-.082;walk.magnification=1;walk.greetAt=-100;
  if(place){visit(place);return}
  // Some headings point right through a cottage. Start in the first clear space.
- for(let r=7.96;r>=5.4;r-=.12){
-   walk.pos.set(r*sin(angle),1.85,r*cos(angle));
+ for(let r=9.34;r>=5.4;r-=.12){
+   walk.pos.set(r*sin(angle),1.44,r*cos(angle));
    if(allowed(walk.pos.x,walk.pos.y,walk.pos.z))break
  }
  announce(matchMedia('(pointer:coarse)').matches?'拖动看四周，摇杆移动':'拖动看四周，WASD 移动')
@@ -34,8 +47,9 @@ function nextGreeting(id){
  return lines[greetings[id]++%lines.length]
 }
 function visit(id,hello=true){
- const stop=stops[id],a=stop.a*step,r=stop.z+(id?3.32:3.03);
- walk.pos.set(id?r*sin(a):-.5,1.44,r*cos(a));walk.yaw=a;walk.pitch=-.095;walk.magnification=1;
+ const stop=stops[id],a=stop.a*step,r=stop.z+(id?4.36:5.39);
+ const offset=id===1||id===3?.24:0;
+ walk.pos.set(r*sin(a)+offset*cos(a),1.44,r*cos(a)-offset*sin(a));walk.yaw=a;walk.pitch=-.095;walk.magnification=1;
  clearInput();walk.greetAt=-100;if(hello)wish(nextGreeting(id))
 }
 function greet(id){
@@ -44,7 +58,7 @@ function greet(id){
  walk.friend=id;walk.greetAt=t
 }
 travel.forEach((b,i)=>b.onclick=()=>visit(i));
-greeting.onclick=()=>{if(nearby>=0){visit(nearby,false);greet(nearby)}};
+greeting.onclick=()=>{if(nearby>=0)greet(nearby)};
 function resetView(){
  mode(false);choosePlace(place);
  announce('上下左右拖动，自由环绕')
@@ -91,29 +105,47 @@ function allowed(x,y,z){
  if(x*x+z*z>22.8**2||y<.76||y>13.2)return false;
  return !obstacles.some(([a,b,r,low,high])=>y>=low&&y<=high&&(a-x)**2+(b-z)**2<r*r)
 }
+function canStep(x,y,z){
+ if(!allowed(x,y,z))return false;
+ if(walk.free)return true;
+ for(const v of island.locals){
+   const pos=v.root.matrixWorld.elements;
+   const d=Math.hypot(x-pos[12],z-pos[14]);
+   if(d<.48&&d<Math.hypot(walk.pos.x-pos[12],walk.pos.z-pos[14]))return false
+ }
+ return true
+}
 function moveWalk(side,forward,rise){
+ if(!walk.free)rise=0;
  const p=walk.pos,sx=sin(walk.yaw),cx=cos(walk.yaw);
  const dx=side*cx-forward*sx,dz=-side*sx-forward*cx,n=max(1,Math.ceil(Math.hypot(dx,dz,rise)/.062));
  for(let i=0;i<n;i++){
-   if(allowed(p.x+dx/n,p.y,p.z))p.x+=dx/n;
-   if(allowed(p.x,p.y,p.z+dz/n))p.z+=dz/n;
+   if(canStep(p.x+dx/n,p.y,p.z))p.x+=dx/n;
+   if(canStep(p.x,p.y,p.z+dz/n))p.z+=dz/n;
    if(allowed(p.x,p.y+rise/n,p.z))p.y+=rise/n
  }
 }
 function walkTap(x,y,hold){
  const hit=seen.slice().reverse().find(a=>Math.hypot(x-a[0],y-a[1])<a[2]);
- if(hit&&hit[3].startsWith('friend'))greet(Number(hit[3].slice(6)));
+ if(hit&&hit[3].startsWith('local'))helloLocal(+hit[3].slice(5));
+ else if(hit&&hit[3].startsWith('friend'))greet(Number(hit[3].slice(6)));
  else if(hit&&hit[3]==='pet')greet(0);
  else if(hit)action(hit[3]);
  else if(y<.53*h)action('fire',(x-w*.5)*946/min(w,h),(y-h*.5)*946/min(w,h),105+clamp(hold*1.5)*122);
  else action('snow')
+}
+function helloLocal(i){
+ const who=island.locals[i];who.until=t+2.7;
+ if(who.job==='lamp'||who.job==='hang')lampAt=t;
+ if(who.job==='crackers')who.lit=t;
+ wish(who.line)
 }
 const key=(...codes)=>Number(codes.some(k=>keys.has(k)));
 function renderWalk(dt){
  walk.w=w;walk.h=h;
  if(!dialog.open){
    const dx=sticks.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),dz=sticks.y+key('KeyW','ArrowUp')-key('KeyS','ArrowDown');
-   let d=dt*(2.45+1.85*clamp((walk.pos.length()-5)/4))/max(1,Math.hypot(dx,dz));
+   let d=dt*(walk.free?4.1:1.85)/max(1,Math.hypot(dx,dz));
    moveWalk(dx*d,dz*d,(sticks.up+key('KeyE')-key('KeyQ'))*dt*1.86)
  }
  const sky=c.createLinearGradient(0,0,0,h);
@@ -138,7 +170,7 @@ function renderWalk(dt){
  }
  greeting.hidden=near<0||t<captionEnd;
  $('#caption').classList.toggle('wish',t<captionEnd&&t<until);
- const msg=t<until?custom:matchMedia('(pointer:coarse)').matches?'摇杆移动 · 拖动看四周 · 右侧升降':'WASD 移动 · 拖动看四周 · Q / E 升降';
+ const msg=t<until?custom:(matchMedia('(pointer:coarse)').matches?'摇杆移动':'WASD 移动')+' · 拖动转头 · '+(walk.free?'自由升降':'点居民拜年');
  if($('#caption').textContent!==msg)$('#caption').textContent=msg
 }
 ready.then(()=>{obstacles.push(...island.walls);opening.unlock(paint);requestAnimationFrame(loop)}).catch(e=>{

@@ -332,10 +332,10 @@ function makeTown(T) {
      outskirts.animate(time,visitor.friend,time-visitor.greetAt,lamp,camera)
    }
    mats.forEach(([o,v],j)=>o.scale.x=v*(.6+.49*sin(time*3+j*163)));
-   sheep.position.y=pet>=0&&pet<1.4?Math.abs(sin(pet*PI*1.47))*(1-pet/1.4)*1.04:0;
-   sheep.rotation.y=.14+.23*sin(time*.87)+.32*sin(pet*9)*Math.max(0,1-pet/1.4);
+   sheep.position.y=0;
+   sheep.rotation.y=.14+.13*sin(time*.87);
    head.rotation.z=.08*sin(time*1.5)+.26*Math.max(0,1-pet/2);
-   head.rotation.x=.045*sin(time*2.4)-.21;
+   head.rotation.x=.045*sin(time*2.4)-.21+(pet>0&&pet<1.2?.15*sin(pet*PI/1.2):0);
    tail.rotation.y=.64*sin(time*7);
    eyes.forEach(o=>o.scale.y=Math.min(1,.09+Math.abs(time%3.5-1.4)*10));
    lanterns.forEach((o,i)=>o.rotation.z=.07*sin(time*1.7+i));
@@ -349,7 +349,7 @@ function makeTown(T) {
    const order=[];
    markers.forEach(([o,p,kind,r,model=0])=>{
      if(model!==placeId)return;
-     if(!model&&(kind.startsWith('friend')||kind==='streetLamp')&&!walk)return;
+     if(!model&&(kind.startsWith('local')||kind.startsWith('friend')||kind==='streetLamp')&&!walk)return;
      q.copy(p).applyMatrix4(o.matrixWorld);
      if(!walk&&q.z<-.63&&elevation<.85)return;
      let distance=camera.position.distanceTo(q);
@@ -361,6 +361,6 @@ function makeTown(T) {
    });
    hits.push(...order.sort((a,b)=>b[4]-a[4]))
  }
- return {render,scene,camera,town,walls:outskirts.walls}
+ return {render,scene,camera,town,locals:outskirts.locals,walls:outskirts.walls}
 }
 

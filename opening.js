@@ -2,7 +2,7 @@
 // The title layer and the playable scene share a single moving globe.
 const opening=(()=>{
  const card=document.querySelector('#opening'),canvas=card.querySelector('canvas'),ctx=canvas.getContext('2d');
- const button=card.querySelector('button'),text=card.querySelector('[role=status]');
+ const button=card.querySelector('#reveal'),skip=card.querySelector('#skip'),text=card.querySelector('[role=status]');
  const lines=[
    ['岁末寄友','愿新年，胜旧年',0],
    ['万家灯火','且把今夜的烟花，开作明年的序章',2.7],
@@ -26,17 +26,14 @@ const opening=(()=>{
    }
    const focus=1-ease(progress),alpha=1-ease(progress*2.45);
    const j=time<lines[1][2]?0:time<lines[2][2]?1:2,t=time-lines[j][2];
-   if(drawGlobe)drawGlobe(time,focus*(.079*sin(time*.59)-.05),focus);
+   const veil=1-ease((time-8.7)/1.35);
+   if(drawGlobe&&veil<1)drawGlobe(time,focus*(.079*sin(time*.59)-.05),focus);
    p.setTransform(d,0,0,d,0,0);p.clearRect(0,0,w,h);
-   if(!drawGlobe){
-     const red=p.createLinearGradient(0,0,0,h);
-     red.addColorStop(0,'#400303');red.addColorStop(.36,'#95180b');red.addColorStop(1,'#340000');
-     p.fillStyle=red;p.fillRect(0,0,w,h)
-   }
+   if(veil>0)newYearSky(p,w,h,time,veil);
    if(!wide){
      let shade=p.createLinearGradient(0,h*.697,0,h);
      shade.addColorStop(0,'#28010200');shade.addColorStop(.48,'#3d0305bd');shade.addColorStop(1,'#290103fa');
-     p.globalAlpha=1-ease(progress*1.5);p.fillStyle=shade;p.fillRect(0,h*.697,w,h*.303)
+     p.globalAlpha=(1-veil)*(1-ease(progress*1.5));p.fillStyle=shade;p.fillRect(0,h*.697,w,h*.303)
    }
    button.style.opacity=alpha;
    if(alpha===0)return;
@@ -86,17 +83,18 @@ const opening=(()=>{
  function render(ms){
    if(!active)return;
    // Hold the first message while the 3D scene loads or the tab is in the background.
-   if(previous)elapsed+=min(.12,max(0,ms-previous)*.001);
+   if(previous&&!document.hidden)elapsed+=min(.5,max(0,ms-previous)*.001);
    previous=ms;
-   if(!loaded)elapsed=min(elapsed,.75);
-   const time=reduced.matches?7.32:elapsed;
+   if(!loaded&&elapsed>8.7&&elapsed<10.05)elapsed=8.7;
+   const time=reduced.matches?10.1:elapsed;
+   skip.hidden=time>=10.05;button.hidden=!skip.hidden;
    const progress=leaving?min(1,max(0,(ms-leaving)/1100)):0;
    if(progress>=1){finish();return}
    paint(time,progress);
    if(!reduced.matches)frame=requestAnimationFrame(render)
  }
  function show(){
-   active=true;previous=elapsed=0;scene=-1;leaving=0;card.hidden=false;button.disabled=false;
+   skip.hidden=false;button.hidden=true;active=true;previous=elapsed=0;scene=-1;leaving=0;card.hidden=false;button.disabled=false;
    document.body.classList.add('opening');cancelAnimationFrame(frame);frame=requestAnimationFrame(render)
  }
  function unlock(renderer){
@@ -111,10 +109,11 @@ const opening=(()=>{
  function leave(){
    if(!active||leaving)return;
    if(!loaded){waiting=true;button.textContent='正在开启…';return}
-   waiting=false;button.textContent='开启水晶球';button.disabled=true;
+   waiting=false;button.textContent='进入水晶球';button.disabled=true;
    if(reduced.matches||!drawGlobe){finish();return}
    leaving=performance.now()
  }
+ skip.onclick=()=>{elapsed=10.1;skip.hidden=true};
  button.onclick=leave;
  addEventListener('resize',()=>{if(active&&reduced.matches)render(performance.now())});
  titles.onload=()=>{if(active&&reduced.matches)render(performance.now())};

@@ -40,6 +40,10 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    const l=group(g,x,y,z);l.scale.setScalar(k);
    const bulb=orb(l,0xff3016,0,0,0,.231,.272,.231,true);
    bulb.material=festive;if(g.parent===ground)bulbs.push(l);
+   if(g.parent===ground){
+     orb(l,0xff971b,0,0,0,.235,.188,.235,true);
+     orb(l,0xffce52,0,0,0,.237,.059,.237,true)
+   }
    for(let j of [-1,1])cyl(l,gold,0,j*.243,0,.127,.044,true);
    cyl(l,red,0,-.358,0,.037,.208);orb(l,gold,0,-.295,0,.051);
    return l
@@ -199,7 +203,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
  stops.slice(1).forEach(({a,z},i)=>{
    const base=group(world,0,0,0,a*step),actor=group(base,0,0,z);
    shadow(base,0,z,2.36,1.84,.03);
-   const body=group(actor),arm=group(actor,.33,.93,0);
+   const body=group(actor),arm=group(actor,.33,.93,0),hand=group(actor,-.32,.93,0);
    const coat=[red,ice,0xda2450][i],hat=[0x214760,0xeb2310,0x361724][i],skin=i===1?ice:0xffd0a5;
    for(let k of [-1,1]){
      plush(body,black,k*.19,.128,.053,.164,.117,.22);
@@ -207,8 +211,8 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    }
    plush(body,coat,0,.655,0,.447,i===1?.566:.435,.378);
    for(let k=0;k<3;k++)orb(body,i===1?black:gold,0,.51+k*.149,.372,.038);
-   plush(body,coat,-.416,.78,0,.139,.27,.159).rotation.z=-.47;
-   plush(body,hat,-.497,.591,.021,.133);
+   plush(hand,coat,0,-.18,0,.139,.27,.159);
+   plush(hand,hat,0,-.411,.021,.133);plush(hand,0xffe4b8,0,-.324,0,.145,.064,.16);
    plush(arm,coat,.146,.093,0,.241,.132,.14).rotation.z=.59;
    plush(arm,hat,.339,.25,0,.128);
    plush(body,i===0?0xffac36:red,0,1,.016,.441,.131,.404);
@@ -239,25 +243,154 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    }
    const mini=miniatures[i],doll=group(mini,0,0,i===1?.88:1.32);
    const miniBody=body.clone(),miniArm=arm.clone();
-   doll.add(miniBody,miniArm);doll.scale.setScalar(i===1?1.34:1.18);
+   const miniHand=hand.clone();doll.add(miniBody,miniArm,miniHand);batch(hand);batch(miniHand);doll.scale.setScalar(i===1?1.34:1.18);
    batch(miniBody);batch(miniArm);
    shadow(mini,0,doll.position.z,2.59,1.86,.104);
    markers.push([doll,new T.Vector3(0,1.1,0),'friend'+(i+1),1.32,i+1]);
-   batch(body);batch(arm);actors.push({actor,arm,doll,miniArm});point(a,0,z,.64,2.14);
+   batch(body);batch(arm);actors.push({actor,arm,doll,miniArm,hand,miniHand});point(a,0,z,.64,2.14);
    markers.push([actor,new T.Vector3(0,1.08,0),'friend'+(i+1),.96])
  });
- return {world,walls,miniatures,animate(time,id,elapsed,lampTime,camera){
+ // Local street coordinates keep the footpaths clear of stalls and lampposts.
+ const locals=[];
+ const wishes=['新岁常安，走到哪里都有灯火。','愿你今夜有好梦，明早有好消息。','把好心情带回家吧，新年好！','愿你记得抬头看烟花。','新的一年，愿你常有闲情看雪。','祝你四季有花，三餐有伴。'];
+ function resident(road,x,z,job='walk'){
+   const i=locals.length,base=group(world,0,0,0,step*road);
+   const root=group(base,x,0,z),body=group(root),coat=[0xa51627,0x106662,0xcf4813,0x254778,0xaa2556,0x703054][i%6];
+   const trim=[0xffbc39,0xf28744,0x185454,0xcf2227,0xffcd85,0xff9578][i%6],fur=0xffedcd;
+   const scale=job==='walk'?.78+.047*(i%4):.88;
+   root.scale.setScalar(scale);shadow(root,0,0,1.76,1.03,.045);
+   const who={root,job,road,x,z,until:-1,lit:-10,clock:i*1.71,line:wishes[i%6],legs:[],arms:[]};
+   locals.push(who);
+   plush(body,coat,0,.68,0,.35,.413,.301);
+   plush(body,fur,0,.433,0,.32,.083,.263);
+   plush(body,trim,0,.976,0,.363,.122,.324);
+   plush(body,trim,-.16,.827,.267,.084,.204,.05).rotation.z=-.21;
+   for(let j=0;j<3;j++)plush(body,gold,.037,.575+j*.126,.301,.032);
+   plush(body,black,0,1.36,-.056,.43,.43,.412);
+   plush(body,0xffc79d,0,1.289,.067,.406,.368,.377);
+   for(const k of [-1,1]){
+     plush(body,black,k*.147,1.29,.42,.043,.061,.032);
+     plush(body,0xffffff,k*.147-.008,1.312,.448,.013,.014,.012,true);
+     plush(body,0xff8073,k*.232,1.217,.368,.067,.032,.032);
+     beam(body,wood,[0,1.16,.422],[.055*k,1.187,.412],.011);
+     plush(body,black,k*.314,1.478,.258,.095,.161,.078).rotation.z=k*.49;
+     if(i%2){
+       plush(body,black,k*.342,1.61,0,.178);
+       plush(body,trim,k*.364,1.574,.137,.103,.063,.068);
+       plush(body,gold,k*.361,1.573,.204,.038)
+     }
+     const leg=group(root,k*.143,.41,0),arm=group(root,k*.311,.87,0);
+     plush(leg,black,0,-.155,0,.112,.207,.127);
+     plush(leg,wood,0,-.296,.05,.126,.109,.183);
+     plush(leg,fur,0,-.221,0,.123,.05,.132);
+     plush(arm,coat,0,-.17,0,.114,.234,.132);
+     plush(arm,fur,0,-.304,0,.116,.061,.134);
+     plush(arm,trim,0,-.405,.014,.099,.119,.102);
+     batch(leg);batch(arm);who.legs.push(leg);who.arms.push(arm)
+   }
+   if(!(i%2)){
+     plush(body,trim,0,1.62,-.02,.439,.236,.42);
+     plush(body,fur,0,1.545,0,.459,.094,.429);
+     plush(body,fur,0,1.88,0,.105)
+   }else for(let j=-1;j<=1;j++)plush(body,black,j*.123,1.565,.34,.101,.121,.058).rotation.z=.37;
+   batch(body);
+   markers.push([root,new T.Vector3(0,1.03,0),'local'+i,.72]);
+   if(job==='hang'||job==='lamp'){
+     who.line=job==='hang'?'一起挂盏灯，把福气迎进门。':'灯亮了，愿你归途总有光。';
+     const stand=group(base,x+.64,0,z);
+     cyl(stand,wood,.44,1.04,0,.048,2.08);
+     box(stand,wood,.2,2.04,0,.78,.073,.072);batch(stand);
+     point(road,x+1.08,z,.22,2.12);
+     who.cord=cyl(base,gold,x+.64,1.78,z,.012,.4,true);who.cord.material=new T.MeshBasicMaterial({color:gold});
+     who.lantern=lamp(base,x+.64,1.49,z,.94);
+     who.bulb=who.lantern.children[0];who.bulb.material=new T.MeshBasicMaterial();
+     who.lantern.children.slice(1).forEach(o=>o.material=new T.MeshLambertMaterial({color:o.userData.paint}));
+     markers.push([who.lantern,new T.Vector3(),'local'+i,.32])
+   }
+   if(job==='crackers'){
+     who.line='一串爆竹辞旧岁，祝你开年有喜！';
+     const rack=group(base,x+.88,0,z);
+     cyl(rack,wood,.38,.86,0,.043,1.72);box(rack,gold,.17,1.7,0,.55,.048,.059);
+     cyl(rack,gold,0,1.01,0,.014,1.38);
+     for(let j=0;j<12;j++){
+       const b=group(rack,j%2?.081:-.081,1.53-j*.099,0);b.rotation.z=j%2?.67:-.67;
+       cyl(b,red,0,0,0,.047,.174);cyl(b,gold,0,-.062,0,.049,.022,true)
+     }
+     batch(rack);markers.push([rack,new T.Vector3(0,.93,0),'local'+i,.39]);
+     who.sparks=Array.from({length:24},(_,j)=>{
+       const m=orb(base,gold,0,0,0,.025);m.material=new T.MeshBasicMaterial({color:j%2?0xffb721:0xfffbe1});return m
+     })
+   }
+ }
+ for(let a=0;a<6;a++){
+   resident(a,-.63,a?8.76:11.7);resident(a,.63,a?8.76:11.7);
+   if(a%2)resident(a,-1.01,14.35)
+ }
+ resident(0,.37,5.15,'crackers');resident(1,.93,14.6,'hang');resident(5,.95,14.6,'lamp');
+ function promenade(time,camera){
+   for(const [i,v] of locals.entries()){
+     const {root,job,arms,legs}=v,dt=Math.max(0,Math.min(.1,time-(v.last??time)));
+     v.last=time;
+     const hello=v.until>time;
+     const here=root.matrixWorld.elements;
+     const paused=job==='walk'&&Math.hypot(camera.position.x-here[12],camera.position.z-here[14])<.69;
+     if(!hello&&!paused)v.clock+=dt;
+     const phase=v.clock*.39,pace=sin(v.clock*6.2);
+     let direction=0,moving=0;
+     if(job==='walk'){
+       const span=v.z>12?1.58:1.92;
+       root.position.z=v.z+span*sin(phase);
+       direction=Math.PI*(.5-.5*Math.tanh(cos(phase)*6));
+       moving=paused?0:Math.min(1,Math.abs(cos(phase))*2);
+     }
+     const pos=root.getWorldPosition(new T.Vector3());
+     if(hello){
+       direction=Math.atan2(camera.position.x-pos.x,camera.position.z-pos.z)-v.road*step;
+       moving=0
+     }
+     const diff=direction-root.rotation.y;
+     root.rotation.y+=Math.atan2(sin(diff),cos(diff))*(1-Math.exp(-dt*7));
+     for(let k=0;k<2;k++){
+       const side=k?1:-1;
+       legs[k].rotation.x=side*pace*moving*.47;
+       arms[k].rotation.x=-legs[k].rotation.x*.79;
+       arms[k].rotation.z=side*.22
+     }
+     const wave=hello?Math.min(1,(v.until-time)*4,(time+2.7-v.until)*3):0;
+     const salute=job==='walk'&&v.x<0?1:0;
+     arms[salute].rotation.z+=(salute?1:-1)*wave*(2.18+.34*sin(time*10));
+     if(v.lantern){
+       const cycle=v.clock%8,lift=job==='lamp'?1:Math.min(1,cycle/2,(8-cycle)/1.7);
+       const y=.74+.58*lift;
+       v.lantern.position.y=y;
+       v.cord.scale.y=1.81-y;v.cord.position.y=(2.27+y)/2;
+       arms[1].rotation.z=1.55+lift*.95;
+       v.bulb.material.color.setHex(hello||cycle>2&&cycle<6.4?0xff6416:0x921015)
+     }
+     if(v.sparks){
+       const age=time-v.lit<2.2?time-v.lit:time%7;
+       arms[1].rotation.z=age<.5?1.53:.27;
+       v.sparks.forEach((m,j)=>{
+         const u=(age*2.7+j*.129)%1;
+         m.visible=age<2.2;
+         m.position.set(v.x+.88+cos(j*2.4)*u*.56,.39+age*.54+sin(j*2.4)*u*.53-u*u*.38,v.z+.27*u);
+         m.scale.setScalar(.042*(1-u))
+       })
+     }
+   }
+ }
+ return {world,walls,miniatures,locals,animate(time,id,elapsed,lampTime,camera){
+   if(world.visible)promenade(time,camera);
    const glow=Math.max(0,Math.min(1,lampTime*2,(6-lampTime)*.6));
    festive.color.setRGB(1+glow,1+glow*2.7,1+glow*.4);
    fill.intensity=.66+glow*.54;
    fill.position.copy(camera.position);fill.position.y+=1.25;
-   actors.forEach(({actor,arm,doll,miniArm},i)=>{
+   actors.forEach(({actor,arm,doll,miniArm,hand,miniHand},i)=>{
      const wave=id===i+1&&elapsed>=0&&elapsed<2.6?sin(Math.PI*elapsed/2.6):0;
-     arm.rotation.z=-.39+.12*sin(time*2)+wave*(1+.48*sin(elapsed*11));
-     actor.position.y=.065+wave*.23*Math.abs(sin(elapsed*6));
-     actor.rotation.y=.14*sin(time*1.4+i)+wave*.28*sin(elapsed*6);
-     if(i===1&&wave>0)actor.rotation.y+=Math.PI*(1-cos(Math.PI*elapsed/2.6));
-     if(i===2)actor.rotation.z=.15*wave*sin(elapsed*5)
+     arm.rotation.z=-.52+.055*sin(time*2);
+     hand.rotation.z=miniHand.rotation.z=-.39-wave*(1.94+.34*sin(elapsed*10));
+     actor.position.y=.065;
+     actor.rotation.y=.1*sin(time*1.4+i);
      doll.rotation.copy(actor.rotation);doll.position.y=actor.position.y;
      miniArm.rotation.copy(arm.rotation)
    })

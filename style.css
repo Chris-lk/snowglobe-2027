@@ -90,3 +90,12 @@ dialog p{font-size:14px;line-height:1.6}
 @media(max-height:530px){#blessing,#blessing.short{font-size:16px;line-height:21px}#hint{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#reveal:after{animation:none;background:none}}
 
+
+#skip,#perspective{position:absolute;pointer-events:auto;background:#3d0e10b8;border:1px solid #ffdf9988;border-radius:24px;padding:0 15px;height:44px;color:#ffe8b3;font-size:14px;backdrop-filter:blur(8px)}
+#skip{bottom:max(6%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+#perspective{right:4vw;bottom:max(65px,calc(env(safe-area-inset-bottom) + 36px))}
+#lift:not([hidden])~#caption{pointer-events:none}
+#walkUI:has(#lift:not([hidden])) #perspective{bottom:180px}
+@media(min-width:691px){#zoomWalk{bottom:236px}}
+@media(max-height:530px){#perspective,#walkUI:has(#lift:not([hidden])) #perspective{bottom:8px;right:2vw}#zoomWalk{right:2vw}#lift{right:3vw;bottom:60px}#caption{max-width:46%;font-size:12px}#travel{max-width:65%}}
+#lift[hidden],#skip[hidden],#reveal[hidden]{display:none}

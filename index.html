@@ -10,15 +10,17 @@
 <meta property="og:title" content="瑞雪迎新 · 2027 新年快乐">
 <meta property="og:image" content="https://chris-lk.github.io/snowglobe-2027/cover.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><text y='34' font-size='36'>🏮</text></svg>">
-<link rel="stylesheet" href="style.css?v=wish1">
+<link rel="stylesheet" href="style.css?v=festival2">
 </head>
 <body class="opening">
 <section id="opening" aria-label="2027 新年祝福">
 <canvas aria-hidden="true"></canvas>
 <div role="status">2027，新年快乐！</div>
-<button id="reveal">开启水晶球</button>
+<button id="skip">跳过动画 ›</button>
+<button id="reveal" hidden>进入水晶球</button>
 </section>
-<script src="opening.js?v=wish1"></script>
+<script src="sky.js?v=festival2"></script>
+<script src="opening.js?v=festival2"></script>
 <canvas id="world" role="img" aria-label="瑞雪迎新，2027 新年快乐。拖动 360° 欣赏六处小景，点小羊、天空和灯笼互动。"></canvas>
 <nav>
 <button id="audio" aria-label="播放音乐" title="音乐"><svg viewBox="0 0 24 24"><path d="M8 17V6L19 3V15M8 9L19 6"/><ellipse cx="5" cy="18" rx="3" ry="2.3"/><ellipse cx="16" cy="16" rx="3" ry="2.3"/><path class="mute" d="M3 3L21 21"/></svg></button>
@@ -33,7 +35,7 @@
 <button id="greet" hidden></button>
 <div id="pad" role="group" aria-label="拖动摇杆移动"><span></span></div>
 <div id="zoomWalk"><button data-zoom="-1" aria-label="缩小视野中的景物">−</button><button data-zoom="1" aria-label="放大视野中的景物">＋</button></div>
-<div id="lift"><button id="up" aria-label="升高">升</button><button id="down" aria-label="降低">降</button></div>
+<button id="perspective" aria-pressed="false">人物视角 ⇄</button><div id="lift" hidden><button id="up" aria-label="升高">升</button><button id="down" aria-label="降低">降</button></div>
 <div id="caption" role="status"></div>
 </div>
 <div id="guide">
@@ -45,7 +47,7 @@
 </div>
 <button id="hint" aria-label="查看玩法">拖动看四周，双指缩放</button>
 <div id="actions" aria-label="点一下试试">
-<button data-do="pet"><svg viewBox="0 0 24 24"><path d="M6 12C1 13 0 6 6 7Q7 3 10 5Q12 1 15 5Q18 4 18 7C24 6 23 13 18 12C18 23 6 23 6 12ZM6 10Q9 8 12 10Q15 8 18 10M10 13v1m4-1v1m-3 2h2"/></svg>摸小羊</button>
+<button data-do="pet"><svg viewBox="0 0 24 24"><path d="M6 12C1 13 0 6 6 7Q7 3 10 5Q12 1 15 5Q18 4 18 7C24 6 23 13 18 12C18 23 6 23 6 12ZM6 10Q9 8 12 10Q15 8 18 10M10 13v1m4-1v1m-3 2h2"/></svg>小羊拜年</button>
 <button data-do="lights"><svg viewBox="0 0 24 24"><path d="M12 1v3m-4 0h8M8 17h8m-4 0v6m-2-4v3m4-3v3"/><ellipse cx="12" cy="10.5" rx="9" ry="6.3"/><ellipse cx="12" cy="10.5" rx="4" ry="6.3"/></svg>点灯笼</button>
 <button data-do="fire"><svg viewBox="0 0 24 24"><path d="M12 22v-8m-2-3Q6 8 3 13m7-5Q8 4 4 6m10 5q4-3 7 2m-7-5q2-4 6-2M12 6V2m-3 12-3 3m9-3 3 3M2 16v.4M22 16v.4M7 2v.4M17 2v.4"/></svg>放烟花</button>
 <button data-do="snow"><svg viewBox="0 0 24 24"><path d="M12 1v22M3 7l18 10M3 17 21 7M9 3l3 3 3-3M9 21l3-3 3 3M3 11l4-2-1-4m12 14-1-4 4-2M3 13l4 2-1 4M18 5l-1 4 4 2"/></svg>下大雪</button>
@@ -54,22 +56,22 @@
 <dialog aria-labelledby="how">
 <button id="close" aria-label="关闭">×</button>
 <h2 id="how">水晶球玩法</h2>
-<p>点地名换景，单指拖动看四周。<br>双指张开放大，捏合缩小，也能点 ＋ / −。<br>走进小镇后，左侧摇杆移动，右侧升降。<br>电脑用 WASD 移动，E / Q 升降。</p>
+<p>点地名换景，单指拖动看四周。<br>双指张开放大，捏合缩小，也能点 ＋ / −。<br>走进小镇后，摇杆走路，点居民挥手拜年。<br>桥边放鞭炮，灯市挂灯，梅林点灯。<br>右下角切换人物视角和自由视角。<br>电脑用 WASD 移动，自由视角用 E / Q 升降。</p>
 <div id="dots" aria-label="选择瑞雪桥观景角度"><button>雪桥</button><button>灯街</button><button>湖心亭</button><button>年货摊</button><button>松林</button><button>祈福树</button></div>
 <div id="moves">
 <button data-do="lights">点红灯笼<span>点亮整条街</span></button>
 <button data-do="fire">点夜空<span>长按放大烟花</span></button>
-<button data-do="pet">摸摸小羊<span>听它咩一声</span></button>
+<button data-do="pet">小羊拜年<span>听它咩一声</span></button>
 <button data-do="snow">轻点底座<span>下一场大雪</span></button>
 </div>
 <p id="status" role="status">轻点水晶球下方的祝福，可以换一句</p>
 <button id="replay">重看拜年动画</button>
 </dialog>
-<audio id="song" src="song.mp3" loop preload="none"></audio>
+<audio id="song" src="song.mp3" loop preload="auto"></audio>
 <audio id="baa" src="baa.mp3" preload="auto"></audio>
 <script src="three.js"></script>
-<script src="town.js?v=wish1"></script>
-<script src="island.js?v=wish1"></script>
-<script src="globe.js?v=wish1"></script>
-<script src="walk.js?v=wish1"></script>
+<script src="town.js?v=festival2"></script>
+<script src="island.js?v=festival2"></script>
+<script src="globe.js?v=festival2"></script>
+<script src="walk.js?v=festival2"></script>
 </body></html>

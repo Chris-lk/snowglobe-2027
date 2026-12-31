@@ -213,8 +213,8 @@ function choosePlace(i){
  clearInput();place=i;angle=target=0;zoom=1;elevation=homePitch;lastTouch=t;previous=-1;
  walk.friend=-1;walk.greetAt=-100;petAt=-100;seen.length=0;
  places.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
- $('#actions [data-do=pet]').lastChild.nodeValue=i?'打招呼':'摸小羊';
- $('#actions [data-do=pet]').setAttribute('aria-label',i?'向'+stops[i].name+'打招呼':'摸小羊');
+ $('#actions [data-do=pet]').lastChild.nodeValue=i?'打招呼':'小羊拜年';
+ $('#actions [data-do=pet]').setAttribute('aria-label',i?'向'+stops[i].name+'打招呼':'小羊拜年');
  view.ariaLabel=stops[i].title+'，拖动环绕，双指缩放，点'+stops[i].name+'拜年'
 }
 places.forEach((b,i)=>b.onclick=()=>{
@@ -239,7 +239,7 @@ function action(kind,x=0,y=-253,size=147){
    const baa=$('#baa');
    if(baa.paused||baa.currentTime>.52){
      baa.currentTime=0;baa.volume=.73;
-     baa.play().catch(()=>announce('暂时没能播放羊叫，再摸一下试试'))
+     baa.play().catch(()=>announce('暂时没能播放羊叫，再点一下试试'))
    }
    wish(nextGreeting(0))
  }
@@ -265,9 +265,17 @@ function quickAction(e){
  action(kind)
 }
 $('#moves').onclick=$('#actions').onclick=quickAction;
+let musicWanted=true;
+function startMusic(e){
+ if(!musicWanted||!song.paused||document.hidden||e?.target?.closest?.('#audio'))return;
+ song.volume=.42;song.play().catch(()=>{})
+}
+startMusic();
+for(const event of ['click','touchend','keydown','WeixinJSBridgeReady'])document.addEventListener(event,startMusic,true);
 $('#audio').onclick=async()=>{
+ musicWanted=song.paused;
  if(!song.paused)return song.pause();
- try{song.volume=.75;await song.play()}catch{announce('音乐未能加载，请重试')}
+ try{song.volume=.42;await song.play()}catch{announce('音乐未能加载，请重试')}
 };
 song.onplay=song.onpause=()=>{$('#audio').classList.toggle('playing',!song.paused);$('#audio').ariaLabel=song.paused?'播放音乐':'暂停音乐'};
 let wasPlaying=false;
