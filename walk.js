@@ -8,8 +8,9 @@ function clearInput(){
  fingers.clear();down=null;speed=0
 }
 function mode(value){
- walking=value;clearInput();lastTouch=t;target=angle;
+ walking=value;captionEnd=-1;clearInput();lastTouch=t;target=angle;
  $('#walkUI').hidden=!value;$('#guide').hidden=value;
+ if(!value)fit();
  $('#enter').hidden=value;$('#reset').hidden=!value;
  view.ariaLabel=value?'小镇漫游。摇杆或 WASD 移动，拖动转头，升降调整高度':'转动水晶球，点击小羊和灯笼互动';
  sparks.length=0
@@ -17,6 +18,7 @@ function mode(value){
 function enterTown(){
  if(!island)return;
  mode(true);walk.yaw=angle;walk.pitch=-.082;walk.magnification=1;walk.greetAt=-100;
+ if(place){visit(place);return}
  // Some headings point right through a cottage. Start in the first clear space.
  for(let r=7.96;r>=5.4;r-=.12){
    walk.pos.set(r*sin(angle),1.85,r*cos(angle));
@@ -27,21 +29,24 @@ function enterTown(){
 const travel=Array.from(document.querySelectorAll('#travel button')),greeting=$('#greet');
 let nearby=-1;
 const greetings=stops.map(()=>0);
-function visit(id){
+function nextGreeting(id){
+ const lines=stops[id].lines;
+ return lines[greetings[id]++%lines.length]
+}
+function visit(id,hello=true){
  const stop=stops[id],a=stop.a*step,r=stop.z+(id?3.32:3.03);
  walk.pos.set(id?r*sin(a):-.5,1.44,r*cos(a));walk.yaw=a;walk.pitch=-.095;walk.magnification=1;
- clearInput();walk.greetAt=-100;announce(stop.title+' · 试试拖动视角')
+ clearInput();walk.greetAt=-100;if(hello)wish(nextGreeting(id))
 }
 function greet(id){
- const stop=stops[id];
  if(id===0)action('pet');
- walk.friend=id;walk.greetAt=t;
- announce(stop.lines[greetings[id]++%stop.lines.length]);until=t+3.4
+ else wish(nextGreeting(id));
+ walk.friend=id;walk.greetAt=t
 }
 travel.forEach((b,i)=>b.onclick=()=>visit(i));
-greeting.onclick=()=>{if(nearby>=0){visit(nearby);greet(nearby)}};
+greeting.onclick=()=>{if(nearby>=0){visit(nearby,false);greet(nearby)}};
 function resetView(){
- mode(false);target=angle=0;elevation=homePitch;zoom=1;
+ mode(false);choosePlace(place);
  announce('上下左右拖动，自由环绕')
 }
 $('#enter').onclick=enterTown;$('#reset').onclick=resetView;
@@ -131,15 +136,15 @@ function renderWalk(dt){
    nearby=near;travel.forEach((b,j)=>b.classList.toggle('here',j===near));
    if(near>=0)greeting.textContent='点'+stops[near].name+'拜年'
  }
- greeting.hidden=near<0||t-walk.greetAt<3.4;
- $('#caption').classList.toggle('wish',t-walk.greetAt<3.4&&t<until);
+ greeting.hidden=near<0||t<captionEnd;
+ $('#caption').classList.toggle('wish',t<captionEnd&&t<until);
  const msg=t<until?custom:matchMedia('(pointer:coarse)').matches?'摇杆移动 · 拖动看四周 · 右侧升降':'WASD 移动 · 拖动看四周 · Q / E 升降';
  if($('#caption').textContent!==msg)$('#caption').textContent=msg
 }
-ready.then(()=>{obstacles.push(...island.walls);requestAnimationFrame(loop)}).catch(e=>{
- console.error(e);
+ready.then(()=>{obstacles.push(...island.walls);opening.unlock(paint);requestAnimationFrame(loop)}).catch(e=>{
+ opening.unlock();console.error(e);
  if(art.frame?.width)c.drawImage(art.frame,w/2-470.5*s,h/2-791*s,941*s,1470*s);
  hint.textContent='请用支持 WebGL 的浏览器打开';
- $('#actions').hidden=true;$('#dots').style.display='none';$('#help').hidden=true;$('#enter').hidden=true;hint.disabled=true
+ $('#actions').hidden=true;$('#places').hidden=true;$('#help').hidden=true;$('#enter').hidden=true;hint.disabled=true
 })
 

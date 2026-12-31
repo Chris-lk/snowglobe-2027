@@ -131,6 +131,7 @@ function makeTown(T) {
    }
  }
  bank();
+ const snowBase=details.clone();
  for(let j=0;j<6;j++){
    let base=group(town,0,0,0,j*PI/3);scenery.push(base);
    shadow(base,0,3.14,4.35,3.12);
@@ -295,19 +296,23 @@ function makeTown(T) {
    let f=group(n);n.children.filter(o=>o.isMesh).forEach(o=>f.attach(o));batch(f)
  });
  // Distant scenery is only visible when looking out from street level.
- const outskirts=buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow});
+ const outskirts=buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow,snowBase,pine,pool,halo});
  const mist=new T.FogExp2(0x29466a,.036);
  const orbitRadius=Math.hypot(8.7-1.72,17.4);
  const q=new T.Vector3();
  let resolution=0;
- function render(ctx,time,angle,zoom,lamp,pet,size,hits,elevation,walk){
+ function render(ctx,time,angle,zoom,lamp,pet,size,hits,elevation,walk,placeId=0,guest){
    const newSize=Math.min(walk?1680:1090,Math.max(520,Math.round(size/32)*32));
    const aspect=walk?walk.w/walk.h:1;
    const rw=Math.round(newSize*Math.min(1,aspect)),rh=Math.round(newSize/Math.max(1,aspect));
    if(resolution!==rw*10000+rh){resolution=rw*10000+rh;renderer.setSize(rw,rh,false)}
    camera.aspect=aspect;camera.near=.035;
    outskirts.world.visible=!!walk;scene.fog=walk?mist:null;
-   if(walk)outskirts.animate(time,walk.friend,time-walk.greetAt,lamp,camera);
+   town.visible=!placeId;
+   outskirts.miniatures.forEach((model,i)=>{
+     model.visible=placeId===i+1;
+     if(model.visible)model.rotation.y=-angle
+   });
    if(walk){
      town.rotation.y=0;
      camera.fov=aspect<1?80:60;camera.zoom=walk.magnification;
@@ -322,6 +327,10 @@ function makeTown(T) {
      camera.lookAt(0,1.72,0)
    }
    camera.updateProjectionMatrix();
+   if(walk||placeId){
+     const visitor=walk||guest;
+     outskirts.animate(time,visitor.friend,time-visitor.greetAt,lamp,camera)
+   }
    mats.forEach(([o,v],j)=>o.scale.x=v*(.6+.49*sin(time*3+j*163)));
    sheep.position.y=pet>=0&&pet<1.4?Math.abs(sin(pet*PI*1.47))*(1-pet/1.4)*1.04:0;
    sheep.rotation.y=.14+.23*sin(time*.87)+.32*sin(pet*9)*Math.max(0,1-pet/1.4);
@@ -338,8 +347,9 @@ function makeTown(T) {
    if(walk)ctx.drawImage(renderer.domElement,0,0,walk.w,walk.h);
    else ctx.drawImage(renderer.domElement,-473,-473,946,946);
    const order=[];
-   markers.forEach(([o,p,kind,r])=>{
-     if((kind.startsWith('friend')||kind==='streetLamp')&&!walk)return;
+   markers.forEach(([o,p,kind,r,model=0])=>{
+     if(model!==placeId)return;
+     if(!model&&(kind.startsWith('friend')||kind==='streetLamp')&&!walk)return;
      q.copy(p).applyMatrix4(o.matrixWorld);
      if(!walk&&q.z<-.63&&elevation<.85)return;
      let distance=camera.position.distanceTo(q);

@@ -1,12 +1,36 @@
 'use strict';
 // The same bearings drive the road layout, characters and camera destinations.
 const stops=[
- {title:'瑞雪桥',name:'小羊',a:0,z:3.95,lines:['喜气洋洋，新年快乐！','吃得香，睡得好，天天有精神！']},
- {title:'灯市',name:'糖葫芦小哥',a:1,z:14.4,lines:['送你一串糖葫芦，日子越过越甜！','新年开张，祝你生意兴隆！']},
- {title:'冰湖',name:'小雪人',a:3,z:14.4,lines:['祝你新的一年，滑走烦恼！','瑞雪兆丰年，祝你事事顺利！']},
- {title:'梅林',name:'提灯姑娘',a:5,z:14.4,lines:['梅花开了，祝你新年有好事！','愿你一路有灯，出入平安！']}
+ {title:'瑞雪桥',name:'小羊',a:0,z:3.95,lines:[
+   '桥上落了新雪，等你来踩第一行脚印。','新年好！这座桥上，数你来得最早。',
+   '祝你一路有风景，从不忙着赶路。','这一年，愿你常有绕远看花的兴致。',
+   '今晚不必数羊，祝你一夜好梦。','愿你走过的桥，都通往想去的地方。',
+   '过了桥就是新年，慢慢走，来得及。','愿你四季轻快，像风跑过山坡。',
+   '把一串铃声送你，愿你常有笑声。','愿下次过桥，恰好遇见老朋友。'
+ ]},
+ {title:'灯市',name:'糖葫芦小哥',a:1,z:14.4,lines:[
+   '新年第一串，挑颗最甜的给你。','山楂裹上糖，愿旧事也有回甘。',
+   '愿你来年有闲，逛到长街收灯。','热栗子刚出锅，愿你冬日常暖。',
+   '给你多蘸一层糖，留给寻常的日子。','祝你每次回乡，都吃得到儿时的味道。',
+   '新岁开张，愿你手头宽裕，心里有闲。','愿你每次赴约，都能从容地走过长街。',
+   '这条街年年都在，盼你常来。','愿你与三五知己，吃遍人间好滋味。'
+ ]},
+ {title:'冰湖',name:'小雪人',a:3,z:14.4,lines:[
+   '送你一湖月色，祝你今夜好梦。','冬天很长，愿你有暖和的手套。',
+   '愿你偶尔也能像小时候，盼一场大雪。','冰下的水还在赶路，春天就快到了。',
+   '愿新年第一缕晴光，落在你的窗台。','把围巾分你一半，春天再还我。',
+   '祝你岁岁有晴天，也留一天给雪。','愿你忙里有闲，去湖边坐一个下午。',
+   '新年好，愿你心里总有一片开阔。','等湖面开了，我们再来看候鸟。'
+ ]},
+ {title:'梅林',name:'提灯姑娘',a:5,z:14.4,lines:[
+   '梅开第一枝，捎来一句新年好。','愿你等的那封信，比春天先到。',
+   '送你一点梅香，夹在新年的第一页。','愿你心里那件事，如花有期。',
+   '提灯走过这一程，祝你往后路宽。','来年花开时，愿老朋友都在。',
+   '愿你赶得上花期，也赶得上归期。','今夜风轻，愿你睡醒，窗前花又多几朵。',
+   '愿你有一扇窗，装得下四季的花。','山中春来早，愿你年年有新的欢喜。'
+ ]}
 ];
-function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow}){
+function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow,snowBase,pine,pool,halo}){
  const world=group(scene),ground=group(world),actors=[],walls=[],bulbs=[];
  const festive=new T.MeshBasicMaterial({color:0xffffff});
  const fill=new T.PointLight(0xffbd83,.8,5.25);world.add(fill);
@@ -117,6 +141,57 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      if(n%4===1){cyl(tree,gold,u,y-.23,v,.013,.49);lamp(tree,u,y-.59,v,.62)}
    }
  }
+ // Recenter the actual street geometry on a snowy pedestal before batching the full map.
+ const miniatures=[market,lake,orchard].map((street,i)=>{
+   const model=group(scene),fixed=group(model),set=street.clone();
+   fixed.add(snowBase.clone());fixed.add(set);
+   const size=[1.03,.708,.823][i];
+   set.rotation.set(0,0,0);set.scale.set(size,i===1?.93:1.05,size);
+   set.position.z=-14.4*size-(i===1?0:.56);
+   for(const d of [-1,1]){
+     if(i===0){
+       house(fixed,d*1.72,-2.48,1.3,2.35,-d*.14,false,false);
+       pine(fixed,d*3.68,-1.36,1.26);
+       for(let j=0;j<7;j++)box(fixed,0x8f8790,d*.58,.028,j*.86-2.1,1.13,.05,.79)
+     }else if(i===1){
+       pine(fixed,d*2.36,-2.76,1.44);pine(fixed,d*3.21,2.12,.87);
+       pine(fixed,d*1.44,-3.53,1.15);
+       for(let j=0;j<7;j++){
+         const x=d*(1.39+rnd()*1.22),z=-.64+rnd()*2.72;
+         box(fixed,0xeafcff,x,.036,z,.23+rnd()*.29,.01,.025,true)
+       }
+     }else{
+       pine(fixed,d*1.98,-3.35,1.31);
+       for(let j=0;j<7;j++)orb(fixed,0x9ba5ae,d*.47,.022,j*.84-2,.52,.045,.38);
+     }
+     const x=d*(i===0?2.15:2.42),z=2.96;
+     cyl(fixed,wood,x,.89,z,.062,1.78);
+     cyl(fixed,gold,x,1.72,z,.096,.088,true);
+     lamp(fixed,x,2.097,z,1.29);
+     orb(fixed,ice,x,2.467,z,.213,.073,.213);
+     halo(model,x,2.09,z,1.26,.68);pool(model,x,z,1.48);
+     markers.push([model,new T.Vector3(x,2.09,z),'lights',.52,i+1])
+   }
+   if(i===0){
+     for(let j=0;j<3;j++)for(let d=-2;d<=2;d++){
+       markers.push([model,new T.Vector3(d*.628,3.045+.022*d*d,(11.9+j*2.2-14.4)*size-.56),'lights',.33,i+1])
+     }
+   }else if(i===1){
+     house(fixed,0,-2.97,1.51,2.03,.1,true,false);
+     const moon=orb(fixed,0xffedb4,1.16,4.18,-3.56,.68,.68,.68,true);
+     halo(model,moon.position.x,4.18,-3.54,2,.46)
+   }else{
+     house(fixed,0,-2.68,1.55,2.27,0,true,false);
+     for(let d of [-1,1])for(let j=0;j<5;j++){
+       const x=d*(.76+rnd()*.91),z=rnd()*2.4;
+       orb(fixed,0xf36261,x,.09,z,.078,.027,.055)
+     }
+   }
+   batch(fixed);
+   const light=new T.PointLight(0xffb865,1.04,6.6);
+   light.position.set(.35,3.5,4);model.add(light);
+   return model
+ });
  ground.updateWorldMatrix(true,true);
  for(const b of bulbs)markers.push([world,b.getWorldPosition(new T.Vector3()),'streetLamp',.22]);
  batch(ground);
@@ -162,21 +237,29 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      cyl(arm,wood,.342,.576,0,.019,.82);
      for(let j=0;j<3;j++)plush(arm,red,.342,.639+j*.181,0,.105)
    }
-   batch(body);batch(arm);actors.push({actor,arm});point(a,0,z,.64,2.14);
+   const mini=miniatures[i],doll=group(mini,0,0,i===1?.88:1.32);
+   const miniBody=body.clone(),miniArm=arm.clone();
+   doll.add(miniBody,miniArm);doll.scale.setScalar(i===1?1.34:1.18);
+   batch(miniBody);batch(miniArm);
+   shadow(mini,0,doll.position.z,2.59,1.86,.104);
+   markers.push([doll,new T.Vector3(0,1.1,0),'friend'+(i+1),1.32,i+1]);
+   batch(body);batch(arm);actors.push({actor,arm,doll,miniArm});point(a,0,z,.64,2.14);
    markers.push([actor,new T.Vector3(0,1.08,0),'friend'+(i+1),.96])
  });
- return {world,walls,animate(time,id,elapsed,lampTime,camera){
+ return {world,walls,miniatures,animate(time,id,elapsed,lampTime,camera){
    const glow=Math.max(0,Math.min(1,lampTime*2,(6-lampTime)*.6));
    festive.color.setRGB(1+glow,1+glow*2.7,1+glow*.4);
    fill.intensity=.66+glow*.54;
    fill.position.copy(camera.position);fill.position.y+=1.25;
-   actors.forEach(({actor,arm},i)=>{
+   actors.forEach(({actor,arm,doll,miniArm},i)=>{
      const wave=id===i+1&&elapsed>=0&&elapsed<2.6?sin(Math.PI*elapsed/2.6):0;
      arm.rotation.z=-.39+.12*sin(time*2)+wave*(1+.48*sin(elapsed*11));
      actor.position.y=.065+wave*.23*Math.abs(sin(elapsed*6));
      actor.rotation.y=.14*sin(time*1.4+i)+wave*.28*sin(elapsed*6);
      if(i===1&&wave>0)actor.rotation.y+=Math.PI*(1-cos(Math.PI*elapsed/2.6));
      if(i===2)actor.rotation.z=.15*wave*sin(elapsed*5)
+     doll.rotation.copy(actor.rotation);doll.position.y=actor.position.y;
+     miniArm.rotation.copy(arm.rotation)
    })
  }}
 }
