@@ -31,7 +31,7 @@ const stops=[
  ]}
 ];
 const promenadeRadius=19.25;
-function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow,snowBase,pine,pool,halo}){
+async function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow,snowBase,pine,pool,halo}){
  const world=group(scene),ground=group(world),actors=[],walls=[],bulbs=[];
  const festive=new T.MeshBasicMaterial({color:0xffffff});
  const fill=new T.PointLight(0xffbd83,.8,5.25);world.add(fill);
@@ -83,7 +83,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    part(horizon,coneGeo,0xbfd5e6,r*sin(a),y*.87,r*cos(a),1.48,y*.28,1.48);
    let d=27+rnd()*3;fir(horizon,d*sin(a),d*cos(a),1+rnd())
  }
- batch(horizon);
+ batch(horizon,true);
  for(let j=0;j<6;j++){
    const road=group(ground,0,0,0,j*step);
    for(let i=0;i<38;i++){
@@ -170,7 +170,9 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
  });
  world.add(litGlass);
  for(const b of bulbs)markers.push([world,b.getWorldPosition(new T.Vector3()),'streetLamp',.22]);
- batch(ground,true);
+ await yieldTown();
+ batch(ground,true,true);
+ await yieldTown();
  // Moving arms retain their own pivot. Character bodies share the same palette as the town.
  const atelier=makeKeepsakes({T,group,plush,orb,cyl,beam,part,coneGeo,batch,box});
  stops.slice(1).forEach(({a,z},i)=>{
@@ -318,6 +320,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    if(a%2)resident(a,-1.01,14.35)
  }
  resident(0,.37,5.15,'crackers');resident(1,1.27,12.76,'hang');resident(5,1.27,12.76,'lamp');
+ await yieldTown();
  const animateFair=buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,point,shadow,resident,locals,step});
  const skyLane=landscape({T,world,group,orb,beam,box,cyl,batch,step,pool,point,actors});
  const animateLanes=buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,resident,shadow,point,step,markers});

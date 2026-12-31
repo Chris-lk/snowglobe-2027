@@ -3,18 +3,28 @@ const $=s=>document.querySelector(s), view=$('#world'),c=view.getContext('2d',{a
 const {PI,abs,cos,sin,min,max,round,floor}=Math,TAU=2*PI,step=TAU/6;
 const clamp=(v,l=0,h=1)=>max(l,min(h,v)),mod=(x,n)=>((x%n)+n)%n;
 const art={};
+let lastBuildSlice=0;
+async function yieldTown(){
+ if(performance.now()-lastBuildSlice<12)return;
+ if(window.scheduler?.yield)await window.scheduler.yield();
+ else await new Promise(resolve=>setTimeout(resolve,0));
+ lastBuildSlice=performance.now()
+}
 let island,imagesReady=0;
 function loadArt(k){
- const src=k+'.webp';
+ const cached=window.townArt?.[k];
+ const src=cached?.src||k+'.webp';
  return new Promise((resolve,reject)=>{
    function attempt(retry){
-     const img=new Image();
-     img.onload=()=>{art[k]=img;townProgress(85+2*(++imagesReady),'正在准备场景');resolve()};
+     const img=(!retry&&cached)||new Image();
+     const done=()=>{art[k]=img;townProgress(85+2*(++imagesReady),'正在准备场景');resolve()};
      img.onerror=()=>{
        if(!retry){setTimeout(()=>attempt(true),250);return}
        reject(Object.assign(new Error('Image failed: '+k),{asset:k}))
      };
-     img.src=src
+     if(img.complete&&img.naturalWidth){done();return}
+     img.onload=done;
+     if(img!==cached||img.complete)img.src=src
    }
    attempt(false)
  })
@@ -23,7 +33,7 @@ function loadArt(k){
 const scriptsReady=new Promise(resolve=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',resolve,{once:true}):resolve());
 const ready=scriptsReady.then(()=>Promise.all(['frame','toys','toys27','profile27','lion'].map(loadArt))).then(async()=>{
  townProgress(96,'正在搭建小镇');
- await new Promise(resolve=>setTimeout(resolve,32));
+ await yieldTown();
  // Feather the static lacquer surround into the wider table.
  const layer=document.createElement('canvas');layer.width=941;layer.height=1470;
  const b=layer.getContext('2d');b.drawImage(art.frame,0,0,941,1470);
@@ -41,7 +51,9 @@ const ready=scriptsReady.then(()=>Promise.all(['frame','toys','toys27','profile2
  fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');m.fillStyle=fade;
  m.fillRect(0,0,941,1470);m.globalCompositeOperation='source-over';
  m.beginPath();m.ellipse(470.5,778,467,467,0,0,TAU);m.clip();m.drawImage(layer,0,0);
- art.frame=layer;island=makeTown(THREE)
+ art.frame=layer;delete window.townArt;
+ island=await makeTown(THREE);
+ await yieldTown()
 });
 let w,h,s,center,t=0,angle=0,target=0,zoom=1,busy=false,lastTouch=0,lampAt=Infinity,petAt=-100,snowAt=-100,place=0;
 let seed=75;

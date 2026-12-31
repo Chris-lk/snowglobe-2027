@@ -364,7 +364,7 @@ function landscape({T,world,group,orb,beam,box,cyl,batch,step,pool,point,actors}
    mist.scale.set(5.8,.63,1);mist.position.set(0,.17,-12.77-j*.53);world.add(mist);wakes.push(mist)
  }
  for(let k of [-1,1])for(let j=0;j<13;j++)box(scenery,0xffbd65,k*1.44+.04*sin(j),.028,-14.1-j*.072,.08+.124*cos(j)**2,.006,.033,true);
- batch(scenery);
+ batch(scenery,true);
  return (time,camera)=>{
    wakes.forEach((m,i)=>{m.visible=camera.position.z<-5||camera.userData.map;m.position.x=3.4*sin(time*.19+i*2.41)});
    const near=camera.position.x<-4&&camera.position.z>0;

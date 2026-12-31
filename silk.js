@@ -2,6 +2,7 @@
 // Artist-authored cross sections in the reference sheet's pixel coordinates.
 // Each closed volume has a pair of UV charts sharing a silhouette.
 function silkToys(T,group,actor,girl,local=null){
+ const shapes=art.silkShapes??=new Map();
  const sheet=art.silkSheet??=new T.Texture(art.toys27);sheet.needsUpdate=true;sheet.anisotropy=4;
  const profile=art.silkProfile??=new T.Texture(art.profile27);profile.needsUpdate=true;profile.anisotropy=4;
  const mat=new T.ShaderMaterial({
@@ -53,12 +54,21 @@ function silkToys(T,group,actor,girl,local=null){
  const attach=(p,x,y,z=0)=>group(p,x*scale,(847-y)*scale,z*scale);
  const body=attach(actor,0,847),head=attach(actor,0,236);
  const solid=(p,color,x,y,z,a,b=a,d=a)=>{
-   const m=new T.Mesh(new T.SphereGeometry(1,18,12),new T.MeshPhongMaterial({color,emissive:new T.Color(color).multiplyScalar(.18)}));
+   const m=new T.Mesh(art.silkOrb??=new T.SphereGeometry(1,18,12),new T.MeshPhongMaterial({color,emissive:new T.Color(color).multiplyScalar(.18)}));
    m.position.set(x*scale,y*scale,z*scale);m.scale.set(a*scale,b*scale,d*scale);p.add(m);return m
  };
+ // Combine surfaces on the same joint, keeping all vertices and UV charts.
+ // Only geometry is shared. Expressions, outfit colours and joints are per actor.
+ const joints=new Map();
  function volume(p,rows,originY=847,originX=0,N=24){
+   if(!joints.has(p))joints.set(p,[]);
+   joints.get(p).push([rows,originY,originX,N])
+ }
+ function geometry(p,parts){
+   const key=JSON.stringify([!!girl,p===body,parts]);
+   if(shapes.has(key))return shapes.get(key);
    const points=[],uv=[],tri=[],back=[],facing=[],flank=[];
-   for(const side of [1,-1]){
+   for(const [rows,originY,originX,N] of parts)for(const side of [1,-1]){
      const start=points.length/3;
      rows.forEach(([y,r,depth,width=r,x=0,z=0,xUV=x,by=y,bw=width,bx=xUV],j)=>{
        for(let n=0;n<=N;n++){
@@ -84,7 +94,7 @@ function silkToys(T,group,actor,girl,local=null){
    }
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('rearUV',new T.Float32BufferAttribute(back,2));g.setAttribute('facing',new T.Float32BufferAttribute(facing,1));g.setAttribute('flank',new T.Float32BufferAttribute(flank,3));g.setIndex(tri);
-   const mesh=new T.Mesh(g,mat);p.add(mesh);return mesh
+   shapes.set(key,g);return g
  }
  const girlRows=[[99,1,1],[102,43,40],[120,81,75],[153,119,106],[190,134,128],[235,137,132,133],[254,133,131,129],[282,120,122,115],[294,116,117,110],[306,111,110,104],[326,94,86,88],[341,65,64,59],[349,34,29,28],[351,1,1]];
  const boyRows=[[56,1,1],[60,40,33],[78,89,76],[110,123,108],[157,149,135],[197,161,146,156],[241,163,147,157],[266,157,141,149],[292,145,130,138],[314,116,106,113],[334,84,80,77],[347,47,43,41],[351,1,1]];
@@ -118,6 +128,7 @@ function silkToys(T,group,actor,girl,local=null){
    volume(sleeve,rows.map(([y,r,b,width,u])=>[y,r,b,width,x,0,d*(u-(girl?4:3)),y,width*.73,d*(u-5)]),412,x,18);
    solid(sleeve,0xffbc8a,-d*8,-136,10,11,15,10);
  }
+ for(const [p,parts] of joints)p.add(new T.Mesh(geometry(p,parts),mat));
  const [hand,arm]=limbs;
  if(local){
    body.scale.set(1.16,.788,1.13);

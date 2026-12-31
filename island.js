@@ -1,6 +1,6 @@
 'use strict';
 // All coordinates are local to a single turntable. +Z faces the visitor at zero degrees.
-function makeTown(T) {
+async function makeTown(T) {
  let renderer;
  try{
    renderer=new T.WebGLRenderer({alpha:true,antialias:true})
@@ -13,6 +13,7 @@ function makeTown(T) {
  }
  renderer.domElement.addEventListener('webglcontextlost',()=>showCard27('3D 绘图中断'));
  renderer.setClearColor(0x000000,0);
+ await yieldTown();
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(37,1,.1,60),town=new T.Group();
  scene.add(town);
  camera.position.set(0,8.7,17.4);camera.lookAt(0,1.72,0);camera.updateMatrixWorld();
@@ -39,7 +40,7 @@ function makeTown(T) {
  }
  // Batch each rigid collection independently. Animated groups retain their pivots.
  const blocks=[],frustum=new T.Frustum(),projection=new T.Matrix4();
- function batch(root,partition=false){
+ function batch(root,partition=false,receiveShadow=false){
    const buckets=new Map();root.updateWorldMatrix(true,true);
    const inv=root.matrixWorld.clone().invert();
    root.traverse(o=>{
@@ -81,7 +82,7 @@ function makeTown(T) {
      const first=tiles[0][0],base=first.geometry;
      if(!base.boundingBox)base.computeBoundingBox();
      const mesh=new T.InstancedMesh(base,first.material,tiles.reduce((n,a)=>n+a.length,0));
-     mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
+     mesh.frustumCulled=false;mesh.receiveShadow=receiveShadow;mesh.matrixAutoUpdate=false;
      root.add(mesh);
      let offset=0;
      const matrix=new T.Matrix4(),box=new T.Box3(),paint=new T.Color();
@@ -472,13 +473,14 @@ function makeTown(T) {
  for(let base of scenery){
    base.children.filter(o=>o.material===shadowMat||o.material===lightPool).forEach(o=>land.attach(o));rigid.attach(base)
  }
- rigid.attach(details);rigid.attach(tower);batch(rigid);batch(body);batch(tail);
+ rigid.attach(details);rigid.attach(tower);batch(rigid,true);batch(body);batch(tail);
  const face=group(head);head.children.filter(n=>n.isMesh).forEach(n=>face.attach(n));batch(face);
  lanterns.forEach(n=>{
    let f=group(n);n.children.filter(o=>o.isMesh).forEach(o=>f.attach(o));batch(f)
  });
  // Distant scenery is only visible when looking out from street level.
- const outskirts=buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow,snowBase,pine,pool,halo});
+ await yieldTown();
+ const outskirts=await buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch,house,markers,rnd,shadow,snowBase,pine,pool,halo});
  // A single rig for both eye-level and chase views. +Z is the doll's front.
  const hero=group(scene),player=silkToys(T,group,hero,false,{coat:0xb51119});
  const cuffs=[];
