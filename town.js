@@ -337,6 +337,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    if(a%2)resident(a,-1.01,14.35)
  }
  resident(0,.37,5.15,'crackers');resident(1,.93,14.6,'hang');resident(5,.95,14.6,'lamp');
+ const animateFair=buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,point,shadow,resident,locals,step});
  function promenade(time,camera){
    for(const [i,v] of locals.entries()){
      const {root,job,arms,legs}=v,dt=Math.max(0,Math.min(.1,time-(v.last??time)));
@@ -390,7 +391,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    }
  }
  return {world,walls,miniatures,locals,animate(time,id,elapsed,lampTime,camera){
-   if(world.visible)promenade(time,camera);
+   if(world.visible){promenade(time,camera);animateFair(time)}
    const glow=Math.max(0,Math.min(1,lampTime*2,(6-lampTime)*.6));
    festive.color.setRGB(1+glow,1+glow*2.7,1+glow*.4);
    fill.intensity=.66+glow*.54;

@@ -349,7 +349,7 @@ function makeTown(T) {
    const order=[];
    markers.forEach(([o,p,kind,r,model=0])=>{
      if(model!==placeId)return;
-     if(!model&&(kind.startsWith('local')||kind.startsWith('friend')||kind==='streetLamp')&&!walk)return;
+     if(!model&&(kind.startsWith('fair')||kind.startsWith('local')||kind.startsWith('friend')||kind==='streetLamp')&&!walk)return;
      q.copy(p).applyMatrix4(o.matrixWorld);
      if(!walk&&q.z<-.63&&elevation<.85)return;
      let distance=camera.position.distanceTo(q);

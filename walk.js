@@ -129,8 +129,12 @@ function moveWalk(side,forward,rise){
  }
 }
 function walkTap(x,y,hold){
- const hit=seen.slice().reverse().find(a=>Math.hypot(x-a[0],y-a[1])<a[2]);
- if(hit&&hit[3].startsWith('local'))helloLocal(+hit[3].slice(5));
+ const targets=seen.slice().reverse();
+ const distanceTo=a=>Math.hypot(x-a[0],y-a[1]);
+ const hit=targets.find(a=>a[3]==='fair48'&&distanceTo(a)<Math.min(26,a[2]))||
+   targets.find(a=>distanceTo(a)<a[2]);
+ if(hit&&hit[3].startsWith('fair'))touchFair(+hit[3].slice(4));
+ else if(hit&&hit[3].startsWith('local'))helloLocal(+hit[3].slice(5));
  else if(hit&&hit[3].startsWith('friend'))greet(Number(hit[3].slice(6)));
  else if(hit&&hit[3]==='pet')greet(0);
  else if(hit)action(hit[3]);
@@ -138,7 +142,7 @@ function walkTap(x,y,hold){
  else action('snow')
 }
 function helloLocal(i){
- const who=island.locals[i];who.until=t+2.7;
+ const who=island.locals[i];if(who.shop){touchFair(who.shop);return}who.until=t+2.7;
  if(who.job==='lamp'||who.job==='hang')lampAt=t;
  if(who.job==='crackers')who.lit=t;
  wish(who.line)
@@ -149,7 +153,7 @@ const ringPoint=(a,r=promenadeRadius)=>({x:r*sin(a),z:r*cos(a)});
 const itinerary=[{...ringPoint(0,9.34),stop:0},ringPoint(0)];
 for(let j=1;j<=96;j++){
  const a=j*TAU/96,stop=stops.findIndex(s=>abs(s.a*step-a)<.001);
- itinerary.push({...ringPoint(a),stop:stop>0?stop:undefined})
+ itinerary.push({...ringPoint(a),stop:stop>0?stop:undefined,fair:fairStops[j]?j:0})
 }
 let tour=null;
 function endTour(){
@@ -159,6 +163,10 @@ function circuitMap(){
  const p=mapPen,k=3.5;
  p.clearRect(0,0,208,208);p.save();p.translate(104,104);
  p.lineWidth=5;p.strokeStyle='#eda652';p.beginPath();p.arc(0,0,promenadeRadius*k,0,TAU);p.stroke();
+ p.fillStyle='#ffdb61';
+ for(const j of Object.keys(fairStops)){
+   const a=j*TAU/96;p.beginPath();p.arc(67*sin(a),67*cos(a),7,0,TAU);p.fill()
+ }
  p.lineWidth=3;p.strokeStyle='#c38856';
  for(let j=0;j<6;j++){
    p.beginPath();p.moveTo(0,0);p.lineTo(0,promenadeRadius*k);p.stroke();p.rotate(step)
@@ -211,14 +219,15 @@ tourButton.onclick=()=>{
 function stroll(dt){
  const v=tour.route[0],p=walk.pos;
  const dx=v.x-p.x,dz=v.z-p.z,d=Math.hypot(dx,dz);
- const facing=d<.075&&v.stop!==undefined?stops[v.stop].a*step:Math.atan2(-dx,-dz);
+ const pause=v.stop!==undefined||v.fair;
+ const facing=d<.075&&pause?(v.fair?v.fair*TAU/96:stops[v.stop].a*step):Math.atan2(-dx,-dz);
  const diff=facing-walk.yaw;
  walk.yaw+=clamp(Math.atan2(sin(diff),cos(diff)),-dt*2.55,dt*2.55);
  if(d<.075){
-   if(v.stop!==undefined){
+   if(pause){
      if(!tour.wait){
-       tour.wait=t+3.65;
-       if(t>=captionEnd)announce(stops[v.stop].title+' · '+['桥边听爆竹','长街挂彩灯','冰上看烟花','梅下点灯'][v.stop])
+       tour.wait=t+(v.fair?4.5:3.65);
+       if(t>=captionEnd)announce(v.fair?fairStops[v.fair]+' · 点一下集福':stops[v.stop].title+' · '+['桥边听爆竹','长街挂彩灯','点莲花灯集福','梅下点灯'][v.stop])
      }
      if(t<tour.wait)return
    }
@@ -232,7 +241,11 @@ function stroll(dt){
  tour.stuck=Math.hypot(x-p.x,z-p.z)<stride*.25?tour.stuck+dt:0;
  if(tour.stuck>1){endTour();announce('前面有人，挪几步再出发吧')}
 }
-for(const node of [view,pad])node.addEventListener('pointerdown',endTour);
+pad.addEventListener('pointerdown',endTour);
+view.addEventListener('pointerdown',()=>{if(!tour?.wait)endTour()});
+view.addEventListener('pointermove',e=>{
+ if(tour&&fingers.has(e.pointerId)&&(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5))endTour()
+});
 view.addEventListener('wheel',endTour);
 const key=(...codes)=>Number(codes.some(k=>keys.has(k)));
 function renderWalk(dt){
