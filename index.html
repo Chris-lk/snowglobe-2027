@@ -3759,7 +3759,7 @@ function startActivity(id){
  if(id==='lantern'){
    $('#sendWish').checked=false;$('#sendNote').hidden=true;
    $('#sendChoice').hidden=!mailEnabled;
-   $('#privacy').textContent=mailEnabled?'默认仅在本机放灯。勾选后，点灯前将通过 Cloudflare 自动审核并保存给站长，其他访客看不到。请勿填写敏感信息。':'愿望只在此页显示，不会上传';
+   $('#privacy').textContent=mailEnabled?'默认只在本机放灯。勾选后，点「写好，去点灯」即提交给 Cloudflare 审核，通过后仅站长可查看。请勿填写敏感信息。':'愿望只在此页显示，不会上传';
    openSheet('wishForm','新年心愿');$('#wishWords').focus();return}
  cleanMode(id);
  if(id==='film'){
@@ -3770,7 +3770,7 @@ function startActivity(id){
  }else if(ritualActive())beginRitual()
 }
 $('#festival').onclick=e=>{const button=e.target.closest('[data-feature]');if(button)startActivity(button.dataset.feature)};
-const mailbox='';
+const mailbox='https://chris-lk-wishes-2027.pages.dev/wish';
 const mailEnabled=!!mailbox&&location.origin==='https://chris-lk.github.io';
 let sending=null;
 studio.addEventListener('close',()=>{sending?.abort()});
