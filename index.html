@@ -191,10 +191,26 @@ dialog p{font-size:14px;line-height:1.6}
  body:not(.opening) #audio.waiting{display:flex;align-items:center;width:auto;gap:4px;padding:0 9px}
  body:not(.opening) #audio.waiting::after{content:"开音乐";font-size:12px;letter-spacing:0}
 }
+
+@media(max-width:690px) and (min-height:531px){
+ #walkUI:has(#lift:not([hidden])) #perspective{bottom:max(60px,calc(env(safe-area-inset-bottom) + 36px))}
+ #lift{grid-template-columns:repeat(2,50px);bottom:max(115px,calc(env(safe-area-inset-bottom) + 90px))}
+ #greet{bottom:max(184px,calc(env(safe-area-inset-bottom) + 162px))}
+}
+@media(max-width:620px) and (max-height:530px){
+ #places{width:min(64vw,365px)}
+ #greet{bottom:49px;padding:7px 12px;font-size:13px}
+ #pad{width:94px;height:94px;left:3vw}
+ #caption{bottom:7px}
+}
+@media(max-width:355px){
+ #blessing{font-size:15px;letter-spacing:.02em}
+ #cameraBar{max-width:100vw}
+}
 </style>
 </head>
 <body class="opening">
-<audio id="song" autoplay src="song.mp3" loop preload="auto"></audio>
+<audio id="song" src="song.mp3" loop preload="auto"></audio>
 <audio id="baa" src="baa.mp3" preload="none"></audio>
 <section id="opening" aria-label="2027 新年祝福">
 <canvas aria-hidden="true"></canvas>
@@ -600,6 +616,7 @@ const opening=(()=>{
 <script>(()=>{
  const audio=document.querySelector('#song'),button=document.querySelector('#audio');
  let wanted=true,attempt=0;
+ try{wanted=localStorage.getItem('town27-muted')!=='1'}catch{}
  audio.volume=.42;
  function paint(){
    button.classList.toggle('playing',!audio.paused);
@@ -620,6 +637,7 @@ const opening=(()=>{
  for(const event of ['pointerdown','pointerup','touchend','click','keydown','WeixinJSBridgeReady'])document.addEventListener(event,play,true);
  button.onclick=()=>{
    wanted=audio.paused;
+   try{localStorage.setItem('town27-muted',wanted?'0':'1')}catch{}
    if(wanted){if(audio.error)audio.load();play()}
    else{attempt++;audio.autoplay=false;audio.pause()}
    paint()
@@ -1019,20 +1037,22 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
      part(snowHead,coneGeo,0xe66007,0,-.05,.28,.039,.128,.039).rotation.x=1.57;
      batch(snowHead);
      beats.push(time=>{
-       const f=time%14,u=f%2/2;
+       const f=time%14,u=f%2/2,run=f>=8,s=Math.max(0,(f-8)/6);
+       const weight=Math.min(1,s*8,(1-s)*8);
        for(const [j,child] of [kid,friend].entries()){
-         const run=f>=8,phase=(f-8)*Math.PI/3+j*Math.PI;
+         const phase=2*Math.PI*(s-sin(2*Math.PI*s)/(2*Math.PI))+j*Math.PI;
          const x=(j?1:-1)*.83;
          child.root.position.x=run?-cos(phase)*.83:x;
          child.root.position.z=run?.82*sin(phase):0;
-         if(run)child.root.rotation.y=phase;
-         child.legs.forEach((leg,n)=>leg.rotation.x=run?.54*sin(time*10+n*Math.PI):0);
-         if(run)child.arms[1].rotation.x=.43*sin(time*10)
+         const rest=j?-.76:.68;
+         child.root.rotation.y=rest+weight*Math.atan2(sin(phase-rest),cos(phase-rest));
+         child.legs.forEach((leg,n)=>leg.rotation.x=.49*weight*sin(phase*8+n*Math.PI));
+         if(run)child.arms[1].rotation.x=.36*weight*sin(phase*8)-1.37*(1-weight)
        }
        ball.visible=f>=4&&f<8;ball.position.set(.56*cos(f*Math.PI/2),.77+.71*sin(u*Math.PI),.29);
        snowHead.position.set(f<4?-.58*Math.max(0,1-f*.72):0,.845+.26*Math.max(0,1-f*.72),.117);
        if(f<8)kid.arms[1].rotation.x=f<1.4?-2.23:-1.37;
-       friend.arms[0].rotation.x=f>4?-1.76-.66*cos(Math.PI*f):-1.28
+       friend.arms[0].rotation.x=run?-1.28*(1-weight)-.36*weight*sin(16*Math.PI*(f-8)/6):f>4?-1.76-.66*cos(Math.PI*f):-1.28
      })
    }else if(id===56){
      cyl(props,wood,0,.374,.02,.283,.75);cyl(props,red,0,.741,.02,.79,.092);
@@ -1324,7 +1344,7 @@ function newYearLion({T,base,group,shadow,mark,beats}){
    tail.rotation.z=.69*sin(time*2.9);tail.rotation.x=.22*cos(time*3.1)
  })
 }
-</script><script>townProgress(56,"正在加载 3D 引擎")</script>
+</script><script>townProgress(55,"正在加载 3D 引擎")</script>
 <script>// Stop numbers use the same 96 angular divisions as the walking circuit.
 const fairStops={8:'汤圆铺',32:'金龙游春',64:'醒狮拜年',88:'春联铺'};
 const fairLines={8:'一碗热汤圆，愿你常有团圆的好日子。',32:'龙灯绕街，愿你新岁一路顺风。',64:'醒狮来拜年，祝你开门见喜。',88:'把春天贴在门上，等好消息来敲门。',48:'一盏河灯，载着心愿慢慢去。'};
@@ -1617,14 +1637,14 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    }
    for(let k of [-1,1]){
      for(let h of [7.6,10.65]){
-       house(road,3.05*k,h,1.24,1.87,-k*1.42,false,false);
+       house(road,3.05*k,h,1.24,1.87,-k*1.42,false,false,1+(j+(k>0?1:0)+(h>9?1:0))%3);
        point(j,k*3.05,h,1.19,2.56)
      }
      for(let h of [6.5,9.1,12.6,15.6,21]){
        const x=(h*.46-.42)*k;fir(road,x,h,.7+rnd()*.83);point(j,x,h,.53,2.24)
      }
      if(j%2===0)for(let h of [13.7,15.95,21.4]){
-       house(road,4.9*k,h,1.39,1.94,-k*.86,false,false);point(j,4.9*k,h,1.37,2.8)
+       house(road,4.9*k,h,1.39,1.94,-k*.86,false,false,h>9?3:2);point(j,4.9*k,h,1.37,2.8)
      }
    }
  }
@@ -1700,7 +1720,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
  const wishes=['新岁常安，走到哪里都有灯火。','愿你今夜有好梦，明早有好消息。','把好心情带回家吧，新年好！','愿你记得抬头看烟花。','新的一年，愿你常有闲情看雪。','祝你四季有花，三餐有伴。'];
  function resident(road,x,z,job='walk'){
    const i=locals.length,base=group(world,0,0,0,step*road);
-   const root=group(base,x,0,z),coat=[0xa51627,0x106662,0xcf4813,0x254778,0xaa2556,0x703054][i%6];
+   const root=group(base,x,0,z),coat=[0xa51627,0x106662,0xcf4813,0x254778,0xaa2556,0x703054,0x24685b,0xb0273d,0x62497a,0xc15c22,0x21405b,0x951e21][i%12];
    const trim=[0xffbc39,0xf28744,0x185454,0xcf2227,0xffcd85,0xff9578][i%6],fur=0xffedcd;
    const scale=job==='walk'?.78+.047*(i%4):.88;
    root.scale.setScalar(scale);shadow(root,0,0,1.76,1.03,.045);
@@ -1708,7 +1728,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    locals.push(who);
    const elder=job==='family'&&(road===.75||road===5.25);
    const girl=elder?road===.75:job==='family'&&road===4.5||i%2===1;
-   const cap=elder||(!girl&&i%4===0);
+   const bunny=!elder&&girl&&i%6===3,cap=elder||bunny||(!girl&&i%4===0);
    const rig=silkToys(T,group,root,girl,{coat,elder,cap});
    Object.assign(who,rig,{elder,girl,blink:root.userData.fabric});
    const hat=group(rig.head);
@@ -1731,9 +1751,29 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    }else if(cap){
      plush(hat,coat,0,.249,-.01,.445,.259,.422);
      for(let n=0;n<32;n++)orb(hat,fur,.39*sin(n*PI/16),.115,.375*cos(n*PI/16),.068,.079,.06);
-     plush(hat,trim,0,.514,0,.088);atelier.plum(hat,.217,.222,.368,.079)
+     if(bunny){
+       for(const d of [-1,1]){
+         const ear=group(hat,d*.133,.431,-.04);
+         ear.rotation.z=-d*.24;
+         plush(ear,fur,0,.127,0,.087,.182,.069);
+         plush(ear,0xffaa99,0,.14,.057,.043,.119,.018)
+       }
+     }else{
+       plush(hat,trim,0,.514,0,.088);
+       if(i%8===0)for(const d of [-1,1]){
+         plush(hat,coat,d*.382,.023,-.012,.095,.147,.144);
+         orb(hat,gold,d*.396,-.112,.016,.043)
+       }
+     }
+     atelier.plum(hat,.217,.222,.368,.079)
    }else if(girl){
-     for(const d of [-1,1])atelier.plum(hat,.311*d,.241,.306,.076,trim)
+     for(const d of [-1,1]){
+       atelier.plum(hat,.311*d,.241,.306,.076,trim);
+       if(i%6===1){
+         for(let k=0;k<5;k++)plush(hat,0x361c1a,d*(.369+.017*(k%2)),-.062-k*.062,.082-k*.005,.067,.064);
+         plush(hat,trim,d*.379,-.354,.082,.057,.033,.055)
+       }
+     }
    }
    batch(hat);
    const scarf=group(rig.body);
@@ -1822,9 +1862,11 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      const turn=Math.atan2(sin(diff),cos(diff)),ease=1-Math.exp(-dt*9);
      root.rotation.y+=turn*ease;
      const approach=(key,value)=>v[key]=(v[key]??0)+(value-(v[key]??0))*ease;
-     const stride=approach('stride',moving),chat=approach('chat',+chatting);
+     const stride=approach('stride',Math.sqrt(moving)),chat=approach('chat',+chatting);
      const greet=approach('greet',hello?Math.min(1,(v.until-time)*4):0);
-     const cycle=v.step=(v.step??i)+dt*(4.8+2.1*stride);
+     const travel=Math.abs(root.position.z-(v.previousZ??root.position.z));
+     v.previousZ=root.position.z;
+     const cycle=v.step=(v.step??i)+Math.min(.85,travel*7.6/root.scale.x);
      const pace=sin(cycle),sway=cos(cycle)*stride;
      const speak=chat*(.5+.5*sin(time*3.5+(v.x<0?0:PI)));
      const tidy=approach('tidy',job==='walk'&&!hello&&!chatting&&!paused?Math.max(0,1-moving*2.9):0);
@@ -1840,7 +1882,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
        leg.rotation.x=side*pace*stride*.49;
        leg.position.y=.38+stride*(.061*Math.max(0,-side*cos(cycle))-.036*pace*pace);
        arm.rotation.order='YXZ';
-       arm.rotation.set(-leg.rotation.x*.71,0,side*(.2+.05*stride));
+       arm.rotation.set(-side*sin(cycle-.21)*stride*.32,0,side*(.2+.05*stride));
        if(k===0){
          arm.rotation.x-=1.74*tidy;
          arm.rotation.y=.71*tidy;
@@ -2010,7 +2052,8 @@ function makeTown(T) {
      orb(f,gold,r,h*.35,r,.057,.06,.056,true)
    }
  }
- function house(p,x,z,r,h,rot=0,open=false,decor=true){
+ const moonRim=new T.TorusGeometry(.39,.035,6,32);
+ function house(p,x,z,r,h,rot=0,open=false,decor=true,style=0){
    let u=group(p,x,0,z,rot);
    box(u,0x69514c,0,.083,0,r*1.68,.165,r*1.68);
    box(u,ice,0,.176,0,r*1.75,.05,r*1.75);
@@ -2021,7 +2064,24 @@ function makeTown(T) {
      box(side,wood,0,h-.14,d,1.5*r,.13,.095);
      box(side,gold,0,h-.075,d,1.56*r,.024,.115,true);
      if(open){box(side,red,0,.36,d,1.4*r,.07,.06);continue}
-     box(side,dark,0,h/2,d-.055,1.39*r,h,.09);
+     box(side,style===2?0xe3c496:style===1?0x194346:dark,0,h/2,d-.055,1.39*r,h,.09);
+     if(style===2){
+       cyl(side,0xffbe55,0,h*.52,d+.025,.39,.055,true).rotation.x=PI/2;
+       part(side,moonRim,wood,0,h*.52,d+.061,1,1,1);
+       for(let k=-2;k<=2;k++)box(side,wood,k*.135,h*.52,d+.07,.019,Math.sqrt(.39**2-(k*.135)**2)*2,.02);
+       for(let k of [-1,1])box(side,wood,0,h*.52+k*.14,d+.08,.72,.023,.018);
+       box(side,wood,0,.39,d+.03,1.38*r,.16,.06);
+       continue
+     }
+     if(style===1){
+       for(let k=-2;k<=2;k++){
+         const flap=group(side,k*.292,h-.215,d+.119);
+         flap.rotation.x=-.22;
+         box(flap,0x186263,0,-.134,0,.279,.287,.024);
+         box(flap,gold,0,-.25,.017,.279,.016,.012);
+         box(flap,0xffd594,0,-.123,.017,.088,.088,.014).rotation.z=PI/4
+       }
+     }
      for(let j of [-1,1]){
        box(side,0xff9b26,j*d*.48,h*.55,d,d*.74,h*.52,.025,true);
        box(side,0xffdc76,j*d*.48,h*.53,d+.018,d*.67,h*.36,.01,true)
@@ -2035,6 +2095,17 @@ function makeTown(T) {
      for(let k of [.32,.61,.74])box(side,wood,0,h*k,d+.045,1.35*r,.024,.03)
    }
    eaves(u,h,r,r*.64);
+   if(style===3){
+     const turret=group(u,0,h+.26,0);
+     box(turret,wood,0,.34,0,1.13,.71,1.13);
+     for(let j=0;j<4;j++){
+       const face=group(turret,0,0,0,j*PI/2);
+       box(face,0xffad47,0,.44,.57,1.04,.35,.02,true);
+       for(let k=-3;k<=3;k++)box(face,red,k*.17,.445,.59,.034,.42,.034);
+       box(face,gold,0,.22,.58,1.19,.043,.059)
+     }
+     eaves(turret,.71,.89,.61)
+   }
    if(decor){lantern(u,r*.77,h-.04,r*.82,.73);lantern(u,-r*.77,h-.04,r*.82,.73)}
    return u
  }
@@ -2276,7 +2347,8 @@ function makeTown(T) {
    player.head.rotation.set(.03*sin(time*2),.068*sin(time),.031*beat);
    player.body.rotation.y=.058*beat;
    const elapsed=time-w.wave;
-   const wave=elapsed>=0&&elapsed<2.4?Math.min(1,elapsed*2.7,(2.4-elapsed)*2.4):0;
+   const lift=elapsed>=0&&elapsed<2.4?Math.min(1,elapsed*2.7,(2.4-elapsed)*2.4):0;
+   const wave=lift*lift*(3-2*lift);
    player.arms.forEach((arm,j)=>{
      const side=j?1:-1,q=j?0:wave;
      arm.rotation.order='YXZ';
@@ -2288,11 +2360,12 @@ function makeTown(T) {
        arm.rotation.set(-.38*side*beat,0,side*(.22+q*(2+.24*sin(time*9))));
        arm.scale.y=1.04;
      }else{
-       const swing=Math.max(0,-side*beat);
-       arm.scale.y=1.12+.25*swing+.28*q;
-       arm.rotation.set(-.56-.93*swing+.11*side*beat+.036*sin(time*2.3)-1.46*q+.68*q*swing,-side*(.037+.102*swing+.226*q),.009);
+       const swing=.5*(reach-side*beat);
+       arm.scale.y=1.19+.09*q;
+       arm.rotation.set(-.63-.75*swing+.03*sin(time*2.3)-1.38*q+.75*q*swing,-side*(.037+.102*swing+.226*q),.009);
      }
-     cuffs[j].rotation.z=.047*beat+q*.39*sin(elapsed*9);
+     cuffs[j].rotation.x=.075*side*reach*cos(w.phase-.3)-.12*q;
+     cuffs[j].rotation.z=.04*beat+q*.31*sin(elapsed*7);
      const leg=player.legs[j];
      leg.position.z=follow?0:.063;
      leg.scale.z=follow?1.05:1.34;
@@ -2310,7 +2383,10 @@ function makeTown(T) {
      camera.rotation.x=pitch-.16
    }else{
      camera.position.y+=.014*beat*beat+.004*sin(time*2);
-     camera.position.x-=.376*sin(w.yaw);camera.position.z-=.376*cos(w.yaw)
+     const x=camera.position.x-.376*sin(w.yaw),z=camera.position.z-.376*cos(w.yaw);
+     if(allowed(x,camera.position.y,z)){
+       camera.position.x=x;camera.position.z=z
+     }
    }
  }
  // Reflect the moving lake cast only. Exclude terrain and the lake plane itself.
@@ -2374,9 +2450,9 @@ function makeTown(T) {
  const mist=new T.FogExp2(0x29466a,.036);
  const focus=new T.Vector3(),aim=new T.Vector3();
  const q=new T.Vector3();
- let resolution=0;
+ let resolution=0,lastShadow=-1,shadowMode;
  function render(ctx,time,angle,zoom,lamp,pet,size,hits,elevation,walk,placeId=0,guest){
-   const newSize=Math.min(walk?(walk.w<660?1120:1540):(innerWidth<660?860:1090),Math.max(520,Math.round(size/32)*32));
+   const newSize=Math.min(walk?(compactGPU?1120-176*qualityDrop:1540):(compactGPU?860-96*qualityDrop:1090),Math.max(520,Math.round(size/32)*32));
    const aspect=walk?walk.w/walk.h:1;
    const rw=Math.round(newSize*Math.min(1,aspect)),rh=Math.round(newSize/Math.max(1,aspect));
    if(resolution!==rw*10000+rh){resolution=rw*10000+rh;renderer.setSize(rw,rh,false)}
@@ -2431,10 +2507,14 @@ function makeTown(T) {
    sun.position.set(center.x+9,14,center.z+8);
    renderer.shadowMap.autoUpdate=false;
    icePass(time);
-   renderer.shadowMap.needsUpdate=!!walk||zoom>2||!sun.shadow.map;
-   // Keep an eye-level doll from casting a headless silhouette.
-   if(hero.visible&&!player.head.visible)hero.traverse(o=>{if(o.isMesh)o.castShadow=false});
-   else if(hero.visible)hero.traverse(o=>{if(o.isMesh)o.castShadow=true});
+   const mode=walk?walk.view:'globe';
+   const changed=mode!==shadowMode;
+   if(changed){
+     shadowMode=mode;
+     hero.traverse(o=>{if(o.isMesh)o.castShadow=mode==='follow'})
+   }
+   renderer.shadowMap.needsUpdate=changed||!sun.shadow.map||((!!walk||zoom>2)&&(!compactGPU||time-lastShadow>=.09));
+   if(renderer.shadowMap.needsUpdate)lastShadow=time;
    renderer.render(scene,camera);
    if(walk)ctx.drawImage(renderer.domElement,0,0,walk.w,walk.h);
    else ctx.drawImage(renderer.domElement,-473,-473,946,946);
@@ -2700,7 +2780,7 @@ function wish(line){
  blessing.textContent=line;
  blessing.classList.toggle('short',line.length>14);
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
-   blessing.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:360});
+   blessing.animate([{opacity:.25,transform:'scale(.98)'},{opacity:1,transform:'none'}],{duration:360});
  nextWish=t+5.2
 }
 function advanceWish(){wishIndex=(wishIndex+1)%homeWishes.length;wish(homeWishes[wishIndex])}
@@ -2856,9 +2936,19 @@ function celebrate(){
  fired=true;snowAt=t;lampAt=t;petAt=t;wish('2027，新年快乐！');
  for(let i=0;i<24;i++)fire(random()*410-205,-154-random()*158,90+random()*84,t+i*.47)
 }
+const compactGPU=matchMedia('(pointer:coarse)').matches||Math.min(innerHeight,innerWidth)<660;
+let qualityDrop=0,sampleFrames=0,sampleTime=0;
 function loop(now){
  if(document.body.classList.contains("lite"))return;
  if(opening.active||studio.open||document.hidden){requestAnimationFrame(loop);return}
+ if(compactGPU&&stamp&&now>stamp&&now-stamp<1000){
+   sampleTime+=now-stamp;
+   if(++sampleFrames>=40){
+     if(sampleTime>2000)qualityDrop=min(2,qualityDrop+1);
+     if(sampleTime<960)qualityDrop=max(0,qualityDrop-1);
+     sampleTime=sampleFrames=0
+   }
+ }
  let dt=min(.06,(now-stamp)*.001);stamp=now;t+=dt;
  if(!walking&&!fingers.size&&!dialog.open){
    orbitGlobe(dt)
@@ -3125,8 +3215,8 @@ function stroll(dt){
    facing+=Math.atan2(sin(a-facing),cos(a-facing))*blend*blend*(3-2*blend)
  }
  const diff=facing-walk.yaw,turn=Math.atan2(sin(diff),cos(diff));
- const limit=feature==='film'?.43:.48;
- const desired=clamp(turn*1.45,-limit,limit);
+ const limit=feature==='film'?.34:.37;
+ const desired=clamp(turn*1.27,-limit,limit);
  const rate=tour.rate=(tour.rate||0)+(desired-(tour.rate||0))*(1-Math.exp(-dt*5.5));
  walk.yaw+=rate*dt;
  walk.pitch+=((focus?-.092:-.055)-walk.pitch)*(1-Math.exp(-dt*.95));
@@ -3150,7 +3240,7 @@ function stroll(dt){
    return
  }
  if(abs(turn)>1.13)return;
- const speed=1.55*clamp(1.3-abs(turn),.25,1);
+ const speed=1.38*(pause?clamp(Math.sqrt(d/1.45),.23,1):1)*clamp(1.3-abs(turn),.25,1);
  tour.pace=(tour.pace||0)+(speed-(tour.pace||0))*(1-Math.exp(-dt*2.4));
  const stride=min(d,dt*tour.pace),x=p.x,z=p.z;
  moveWalk((dx*cos(walk.yaw)-dz*sin(walk.yaw))*stride/d,(-dx*sin(walk.yaw)-dz*cos(walk.yaw))*stride/d,0);

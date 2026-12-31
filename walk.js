@@ -244,8 +244,8 @@ function stroll(dt){
    facing+=Math.atan2(sin(a-facing),cos(a-facing))*blend*blend*(3-2*blend)
  }
  const diff=facing-walk.yaw,turn=Math.atan2(sin(diff),cos(diff));
- const limit=feature==='film'?.43:.48;
- const desired=clamp(turn*1.45,-limit,limit);
+ const limit=feature==='film'?.34:.37;
+ const desired=clamp(turn*1.27,-limit,limit);
  const rate=tour.rate=(tour.rate||0)+(desired-(tour.rate||0))*(1-Math.exp(-dt*5.5));
  walk.yaw+=rate*dt;
  walk.pitch+=((focus?-.092:-.055)-walk.pitch)*(1-Math.exp(-dt*.95));
@@ -269,7 +269,7 @@ function stroll(dt){
    return
  }
  if(abs(turn)>1.13)return;
- const speed=1.55*clamp(1.3-abs(turn),.25,1);
+ const speed=1.38*(pause?clamp(Math.sqrt(d/1.45),.23,1):1)*clamp(1.3-abs(turn),.25,1);
  tour.pace=(tour.pace||0)+(speed-(tour.pace||0))*(1-Math.exp(-dt*2.4));
  const stride=min(d,dt*tour.pace),x=p.x,z=p.z;
  moveWalk((dx*cos(walk.yaw)-dz*sin(walk.yaw))*stride/d,(-dx*sin(walk.yaw)-dz*cos(walk.yaw))*stride/d,0);

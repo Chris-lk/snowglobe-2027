@@ -110,7 +110,8 @@ function makeTown(T) {
      orb(f,gold,r,h*.35,r,.057,.06,.056,true)
    }
  }
- function house(p,x,z,r,h,rot=0,open=false,decor=true){
+ const moonRim=new T.TorusGeometry(.39,.035,6,32);
+ function house(p,x,z,r,h,rot=0,open=false,decor=true,style=0){
    let u=group(p,x,0,z,rot);
    box(u,0x69514c,0,.083,0,r*1.68,.165,r*1.68);
    box(u,ice,0,.176,0,r*1.75,.05,r*1.75);
@@ -121,7 +122,24 @@ function makeTown(T) {
      box(side,wood,0,h-.14,d,1.5*r,.13,.095);
      box(side,gold,0,h-.075,d,1.56*r,.024,.115,true);
      if(open){box(side,red,0,.36,d,1.4*r,.07,.06);continue}
-     box(side,dark,0,h/2,d-.055,1.39*r,h,.09);
+     box(side,style===2?0xe3c496:style===1?0x194346:dark,0,h/2,d-.055,1.39*r,h,.09);
+     if(style===2){
+       cyl(side,0xffbe55,0,h*.52,d+.025,.39,.055,true).rotation.x=PI/2;
+       part(side,moonRim,wood,0,h*.52,d+.061,1,1,1);
+       for(let k=-2;k<=2;k++)box(side,wood,k*.135,h*.52,d+.07,.019,Math.sqrt(.39**2-(k*.135)**2)*2,.02);
+       for(let k of [-1,1])box(side,wood,0,h*.52+k*.14,d+.08,.72,.023,.018);
+       box(side,wood,0,.39,d+.03,1.38*r,.16,.06);
+       continue
+     }
+     if(style===1){
+       for(let k=-2;k<=2;k++){
+         const flap=group(side,k*.292,h-.215,d+.119);
+         flap.rotation.x=-.22;
+         box(flap,0x186263,0,-.134,0,.279,.287,.024);
+         box(flap,gold,0,-.25,.017,.279,.016,.012);
+         box(flap,0xffd594,0,-.123,.017,.088,.088,.014).rotation.z=PI/4
+       }
+     }
      for(let j of [-1,1]){
        box(side,0xff9b26,j*d*.48,h*.55,d,d*.74,h*.52,.025,true);
        box(side,0xffdc76,j*d*.48,h*.53,d+.018,d*.67,h*.36,.01,true)
@@ -135,6 +153,17 @@ function makeTown(T) {
      for(let k of [.32,.61,.74])box(side,wood,0,h*k,d+.045,1.35*r,.024,.03)
    }
    eaves(u,h,r,r*.64);
+   if(style===3){
+     const turret=group(u,0,h+.26,0);
+     box(turret,wood,0,.34,0,1.13,.71,1.13);
+     for(let j=0;j<4;j++){
+       const face=group(turret,0,0,0,j*PI/2);
+       box(face,0xffad47,0,.44,.57,1.04,.35,.02,true);
+       for(let k=-3;k<=3;k++)box(face,red,k*.17,.445,.59,.034,.42,.034);
+       box(face,gold,0,.22,.58,1.19,.043,.059)
+     }
+     eaves(turret,.71,.89,.61)
+   }
    if(decor){lantern(u,r*.77,h-.04,r*.82,.73);lantern(u,-r*.77,h-.04,r*.82,.73)}
    return u
  }
@@ -376,7 +405,8 @@ function makeTown(T) {
    player.head.rotation.set(.03*sin(time*2),.068*sin(time),.031*beat);
    player.body.rotation.y=.058*beat;
    const elapsed=time-w.wave;
-   const wave=elapsed>=0&&elapsed<2.4?Math.min(1,elapsed*2.7,(2.4-elapsed)*2.4):0;
+   const lift=elapsed>=0&&elapsed<2.4?Math.min(1,elapsed*2.7,(2.4-elapsed)*2.4):0;
+   const wave=lift*lift*(3-2*lift);
    player.arms.forEach((arm,j)=>{
      const side=j?1:-1,q=j?0:wave;
      arm.rotation.order='YXZ';
@@ -388,11 +418,12 @@ function makeTown(T) {
        arm.rotation.set(-.38*side*beat,0,side*(.22+q*(2+.24*sin(time*9))));
        arm.scale.y=1.04;
      }else{
-       const swing=Math.max(0,-side*beat);
-       arm.scale.y=1.12+.25*swing+.28*q;
-       arm.rotation.set(-.56-.93*swing+.11*side*beat+.036*sin(time*2.3)-1.46*q+.68*q*swing,-side*(.037+.102*swing+.226*q),.009);
+       const swing=.5*(reach-side*beat);
+       arm.scale.y=1.19+.09*q;
+       arm.rotation.set(-.63-.75*swing+.03*sin(time*2.3)-1.38*q+.75*q*swing,-side*(.037+.102*swing+.226*q),.009);
      }
-     cuffs[j].rotation.z=.047*beat+q*.39*sin(elapsed*9);
+     cuffs[j].rotation.x=.075*side*reach*cos(w.phase-.3)-.12*q;
+     cuffs[j].rotation.z=.04*beat+q*.31*sin(elapsed*7);
      const leg=player.legs[j];
      leg.position.z=follow?0:.063;
      leg.scale.z=follow?1.05:1.34;
@@ -410,7 +441,10 @@ function makeTown(T) {
      camera.rotation.x=pitch-.16
    }else{
      camera.position.y+=.014*beat*beat+.004*sin(time*2);
-     camera.position.x-=.376*sin(w.yaw);camera.position.z-=.376*cos(w.yaw)
+     const x=camera.position.x-.376*sin(w.yaw),z=camera.position.z-.376*cos(w.yaw);
+     if(allowed(x,camera.position.y,z)){
+       camera.position.x=x;camera.position.z=z
+     }
    }
  }
  // Reflect the moving lake cast only. Exclude terrain and the lake plane itself.
@@ -474,9 +508,9 @@ function makeTown(T) {
  const mist=new T.FogExp2(0x29466a,.036);
  const focus=new T.Vector3(),aim=new T.Vector3();
  const q=new T.Vector3();
- let resolution=0;
+ let resolution=0,lastShadow=-1,shadowMode;
  function render(ctx,time,angle,zoom,lamp,pet,size,hits,elevation,walk,placeId=0,guest){
-   const newSize=Math.min(walk?(walk.w<660?1120:1540):(innerWidth<660?860:1090),Math.max(520,Math.round(size/32)*32));
+   const newSize=Math.min(walk?(compactGPU?1120-176*qualityDrop:1540):(compactGPU?860-96*qualityDrop:1090),Math.max(520,Math.round(size/32)*32));
    const aspect=walk?walk.w/walk.h:1;
    const rw=Math.round(newSize*Math.min(1,aspect)),rh=Math.round(newSize/Math.max(1,aspect));
    if(resolution!==rw*10000+rh){resolution=rw*10000+rh;renderer.setSize(rw,rh,false)}
@@ -531,10 +565,14 @@ function makeTown(T) {
    sun.position.set(center.x+9,14,center.z+8);
    renderer.shadowMap.autoUpdate=false;
    icePass(time);
-   renderer.shadowMap.needsUpdate=!!walk||zoom>2||!sun.shadow.map;
-   // Keep an eye-level doll from casting a headless silhouette.
-   if(hero.visible&&!player.head.visible)hero.traverse(o=>{if(o.isMesh)o.castShadow=false});
-   else if(hero.visible)hero.traverse(o=>{if(o.isMesh)o.castShadow=true});
+   const mode=walk?walk.view:'globe';
+   const changed=mode!==shadowMode;
+   if(changed){
+     shadowMode=mode;
+     hero.traverse(o=>{if(o.isMesh)o.castShadow=mode==='follow'})
+   }
+   renderer.shadowMap.needsUpdate=changed||!sun.shadow.map||((!!walk||zoom>2)&&(!compactGPU||time-lastShadow>=.09));
+   if(renderer.shadowMap.needsUpdate)lastShadow=time;
    renderer.render(scene,camera);
    if(walk)ctx.drawImage(renderer.domElement,0,0,walk.w,walk.h);
    else ctx.drawImage(renderer.domElement,-473,-473,946,946);

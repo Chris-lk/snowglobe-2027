@@ -1,6 +1,7 @@
 (()=>{
  const audio=document.querySelector('#song'),button=document.querySelector('#audio');
  let wanted=true,attempt=0;
+ try{wanted=localStorage.getItem('town27-muted')!=='1'}catch{}
  audio.volume=.42;
  function paint(){
    button.classList.toggle('playing',!audio.paused);
@@ -21,6 +22,7 @@
  for(const event of ['pointerdown','pointerup','touchend','click','keydown','WeixinJSBridgeReady'])document.addEventListener(event,play,true);
  button.onclick=()=>{
    wanted=audio.paused;
+   try{localStorage.setItem('town27-muted',wanted?'0':'1')}catch{}
    if(wanted){if(audio.error)audio.load();play()}
    else{attempt++;audio.autoplay=false;audio.pause()}
    paint()

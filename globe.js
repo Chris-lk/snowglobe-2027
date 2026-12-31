@@ -240,7 +240,7 @@ function wish(line){
  blessing.textContent=line;
  blessing.classList.toggle('short',line.length>14);
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
-   blessing.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:360});
+   blessing.animate([{opacity:.25,transform:'scale(.98)'},{opacity:1,transform:'none'}],{duration:360});
  nextWish=t+5.2
 }
 function advanceWish(){wishIndex=(wishIndex+1)%homeWishes.length;wish(homeWishes[wishIndex])}
@@ -396,9 +396,19 @@ function celebrate(){
  fired=true;snowAt=t;lampAt=t;petAt=t;wish('2027，新年快乐！');
  for(let i=0;i<24;i++)fire(random()*410-205,-154-random()*158,90+random()*84,t+i*.47)
 }
+const compactGPU=matchMedia('(pointer:coarse)').matches||Math.min(innerHeight,innerWidth)<660;
+let qualityDrop=0,sampleFrames=0,sampleTime=0;
 function loop(now){
  if(document.body.classList.contains("lite"))return;
  if(opening.active||studio.open||document.hidden){requestAnimationFrame(loop);return}
+ if(compactGPU&&stamp&&now>stamp&&now-stamp<1000){
+   sampleTime+=now-stamp;
+   if(++sampleFrames>=40){
+     if(sampleTime>2000)qualityDrop=min(2,qualityDrop+1);
+     if(sampleTime<960)qualityDrop=max(0,qualityDrop-1);
+     sampleTime=sampleFrames=0
+   }
+ }
  let dt=min(.06,(now-stamp)*.001);stamp=now;t+=dt;
  if(!walking&&!fingers.size&&!dialog.open){
    orbitGlobe(dt)

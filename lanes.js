@@ -61,20 +61,22 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
      part(snowHead,coneGeo,0xe66007,0,-.05,.28,.039,.128,.039).rotation.x=1.57;
      batch(snowHead);
      beats.push(time=>{
-       const f=time%14,u=f%2/2;
+       const f=time%14,u=f%2/2,run=f>=8,s=Math.max(0,(f-8)/6);
+       const weight=Math.min(1,s*8,(1-s)*8);
        for(const [j,child] of [kid,friend].entries()){
-         const run=f>=8,phase=(f-8)*Math.PI/3+j*Math.PI;
+         const phase=2*Math.PI*(s-sin(2*Math.PI*s)/(2*Math.PI))+j*Math.PI;
          const x=(j?1:-1)*.83;
          child.root.position.x=run?-cos(phase)*.83:x;
          child.root.position.z=run?.82*sin(phase):0;
-         if(run)child.root.rotation.y=phase;
-         child.legs.forEach((leg,n)=>leg.rotation.x=run?.54*sin(time*10+n*Math.PI):0);
-         if(run)child.arms[1].rotation.x=.43*sin(time*10)
+         const rest=j?-.76:.68;
+         child.root.rotation.y=rest+weight*Math.atan2(sin(phase-rest),cos(phase-rest));
+         child.legs.forEach((leg,n)=>leg.rotation.x=.49*weight*sin(phase*8+n*Math.PI));
+         if(run)child.arms[1].rotation.x=.36*weight*sin(phase*8)-1.37*(1-weight)
        }
        ball.visible=f>=4&&f<8;ball.position.set(.56*cos(f*Math.PI/2),.77+.71*sin(u*Math.PI),.29);
        snowHead.position.set(f<4?-.58*Math.max(0,1-f*.72):0,.845+.26*Math.max(0,1-f*.72),.117);
        if(f<8)kid.arms[1].rotation.x=f<1.4?-2.23:-1.37;
-       friend.arms[0].rotation.x=f>4?-1.76-.66*cos(Math.PI*f):-1.28
+       friend.arms[0].rotation.x=run?-1.28*(1-weight)-.36*weight*sin(16*Math.PI*(f-8)/6):f>4?-1.76-.66*cos(Math.PI*f):-1.28
      })
    }else if(id===56){
      cyl(props,wood,0,.374,.02,.283,.75);cyl(props,red,0,.741,.02,.79,.092);

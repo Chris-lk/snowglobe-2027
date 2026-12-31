@@ -98,14 +98,14 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    }
    for(let k of [-1,1]){
      for(let h of [7.6,10.65]){
-       house(road,3.05*k,h,1.24,1.87,-k*1.42,false,false);
+       house(road,3.05*k,h,1.24,1.87,-k*1.42,false,false,1+(j+(k>0?1:0)+(h>9?1:0))%3);
        point(j,k*3.05,h,1.19,2.56)
      }
      for(let h of [6.5,9.1,12.6,15.6,21]){
        const x=(h*.46-.42)*k;fir(road,x,h,.7+rnd()*.83);point(j,x,h,.53,2.24)
      }
      if(j%2===0)for(let h of [13.7,15.95,21.4]){
-       house(road,4.9*k,h,1.39,1.94,-k*.86,false,false);point(j,4.9*k,h,1.37,2.8)
+       house(road,4.9*k,h,1.39,1.94,-k*.86,false,false,h>9?3:2);point(j,4.9*k,h,1.37,2.8)
      }
    }
  }
@@ -181,7 +181,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
  const wishes=['新岁常安，走到哪里都有灯火。','愿你今夜有好梦，明早有好消息。','把好心情带回家吧，新年好！','愿你记得抬头看烟花。','新的一年，愿你常有闲情看雪。','祝你四季有花，三餐有伴。'];
  function resident(road,x,z,job='walk'){
    const i=locals.length,base=group(world,0,0,0,step*road);
-   const root=group(base,x,0,z),coat=[0xa51627,0x106662,0xcf4813,0x254778,0xaa2556,0x703054][i%6];
+   const root=group(base,x,0,z),coat=[0xa51627,0x106662,0xcf4813,0x254778,0xaa2556,0x703054,0x24685b,0xb0273d,0x62497a,0xc15c22,0x21405b,0x951e21][i%12];
    const trim=[0xffbc39,0xf28744,0x185454,0xcf2227,0xffcd85,0xff9578][i%6],fur=0xffedcd;
    const scale=job==='walk'?.78+.047*(i%4):.88;
    root.scale.setScalar(scale);shadow(root,0,0,1.76,1.03,.045);
@@ -189,7 +189,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    locals.push(who);
    const elder=job==='family'&&(road===.75||road===5.25);
    const girl=elder?road===.75:job==='family'&&road===4.5||i%2===1;
-   const cap=elder||(!girl&&i%4===0);
+   const bunny=!elder&&girl&&i%6===3,cap=elder||bunny||(!girl&&i%4===0);
    const rig=silkToys(T,group,root,girl,{coat,elder,cap});
    Object.assign(who,rig,{elder,girl,blink:root.userData.fabric});
    const hat=group(rig.head);
@@ -212,9 +212,29 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    }else if(cap){
      plush(hat,coat,0,.249,-.01,.445,.259,.422);
      for(let n=0;n<32;n++)orb(hat,fur,.39*sin(n*PI/16),.115,.375*cos(n*PI/16),.068,.079,.06);
-     plush(hat,trim,0,.514,0,.088);atelier.plum(hat,.217,.222,.368,.079)
+     if(bunny){
+       for(const d of [-1,1]){
+         const ear=group(hat,d*.133,.431,-.04);
+         ear.rotation.z=-d*.24;
+         plush(ear,fur,0,.127,0,.087,.182,.069);
+         plush(ear,0xffaa99,0,.14,.057,.043,.119,.018)
+       }
+     }else{
+       plush(hat,trim,0,.514,0,.088);
+       if(i%8===0)for(const d of [-1,1]){
+         plush(hat,coat,d*.382,.023,-.012,.095,.147,.144);
+         orb(hat,gold,d*.396,-.112,.016,.043)
+       }
+     }
+     atelier.plum(hat,.217,.222,.368,.079)
    }else if(girl){
-     for(const d of [-1,1])atelier.plum(hat,.311*d,.241,.306,.076,trim)
+     for(const d of [-1,1]){
+       atelier.plum(hat,.311*d,.241,.306,.076,trim);
+       if(i%6===1){
+         for(let k=0;k<5;k++)plush(hat,0x361c1a,d*(.369+.017*(k%2)),-.062-k*.062,.082-k*.005,.067,.064);
+         plush(hat,trim,d*.379,-.354,.082,.057,.033,.055)
+       }
+     }
    }
    batch(hat);
    const scarf=group(rig.body);
@@ -303,9 +323,11 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      const turn=Math.atan2(sin(diff),cos(diff)),ease=1-Math.exp(-dt*9);
      root.rotation.y+=turn*ease;
      const approach=(key,value)=>v[key]=(v[key]??0)+(value-(v[key]??0))*ease;
-     const stride=approach('stride',moving),chat=approach('chat',+chatting);
+     const stride=approach('stride',Math.sqrt(moving)),chat=approach('chat',+chatting);
      const greet=approach('greet',hello?Math.min(1,(v.until-time)*4):0);
-     const cycle=v.step=(v.step??i)+dt*(4.8+2.1*stride);
+     const travel=Math.abs(root.position.z-(v.previousZ??root.position.z));
+     v.previousZ=root.position.z;
+     const cycle=v.step=(v.step??i)+Math.min(.85,travel*7.6/root.scale.x);
      const pace=sin(cycle),sway=cos(cycle)*stride;
      const speak=chat*(.5+.5*sin(time*3.5+(v.x<0?0:PI)));
      const tidy=approach('tidy',job==='walk'&&!hello&&!chatting&&!paused?Math.max(0,1-moving*2.9):0);
@@ -321,7 +343,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
        leg.rotation.x=side*pace*stride*.49;
        leg.position.y=.38+stride*(.061*Math.max(0,-side*cos(cycle))-.036*pace*pace);
        arm.rotation.order='YXZ';
-       arm.rotation.set(-leg.rotation.x*.71,0,side*(.2+.05*stride));
+       arm.rotation.set(-side*sin(cycle-.21)*stride*.32,0,side*(.2+.05*stride));
        if(k===0){
          arm.rotation.x-=1.74*tidy;
          arm.rotation.y=.71*tidy;
