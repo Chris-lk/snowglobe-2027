@@ -43,7 +43,7 @@ function enterTown(){
  if(!island)return;
  mode(true);setFree(false);walk.yaw=angle;walk.pitch=-.082;walk.magnification=1;walk.greetAt=-100;
  visit(place,false);
- announce('点夜空放烟花 · 点居民拜年')
+ announce('点居民打招呼，点天空放烟花')
 }
 const travel=Array.from(document.querySelectorAll('#travel button')),greeting=$('#greet');
 let nearby=-1;
@@ -152,7 +152,7 @@ function helloLocal(i){
  walk.wave=t;
  const who=island.locals[i];if(who.shop){touchFair(who.shop);return}who.until=t+2.7;
  if(who.job==='lamp'||who.job==='hang')setStreetLights(true);
- if(who.job==='crackers'){soundReady();who.lit=t;who.lastPop=0}
+ if(who.job==='crackers'){soundReady();who.launchAt=-100;who.lit=t;who.lastPop=0}
  wish(who.line)
 }
 // The outer circuit and the bridge approach share coordinates with the paved paths.
@@ -243,6 +243,7 @@ tourButton.onclick=()=>{
 };
 function stroll(dt){
  if(tour.held)return;
+ if(feature==='film'&&tour.bridge!=null&&bridgeFilm())return;
  const v=tour.route[0],p=walk.pos;
  const dx=v.x-p.x,dz=v.z-p.z,d=Math.hypot(dx,dz);
  const pause=v.stop!==undefined||v.fair||v.street;
@@ -271,6 +272,11 @@ function stroll(dt){
      if(abs(turn)>.12)return;
      if(!tour.wait){
        tour.wait=t+(v.fair||v.street?9:7);
+       if(feature==='film'){
+         filmStop(v);
+         if(v.stop===2||v.street===40)tour.wait=t+16;
+         if(v.street===84)tour.wait=t+13
+       }
        if(feature!=='film'&&tour.route.length>1){
          tour.held=true;
          tourButton.textContent='继续下一站'
@@ -326,7 +332,7 @@ view.addEventListener('wheel',()=>{if(!tour?.held)endTour()});
 const key=(...codes)=>Number(codes.some(k=>keys.has(k)));
 function renderWalk(dt){
  walk.w=w;walk.h=h;
- if(keys.size||sticks.x||sticks.y||sticks.up||tour)skyTrack=null;
+ if(keys.size||sticks.x||sticks.y||sticks.up||tour&&feature!=='film')skyTrack=null;
  trackFirework();
  const startX=walk.pos.x,startZ=walk.pos.z;
  if(!dialog.open){
@@ -335,6 +341,10 @@ function renderWalk(dt){
    if(dx||dz)endTour();
    if(tour)stroll(dt);
    else moveWalk(dx*d,dz*d,(sticks.up+key('KeyE')-key('KeyQ'))*dt*1.86)
+ }
+ if(feature==='film'&&tour){
+   tour.ceremony=tour.wait>t&&tour.route[0].stop===2&&t-tour.arrived>4;
+   if(tour.ceremony){renderRitual(t-tour.arrived-4);return}
  }
  const motion=Math.hypot(startX-walk.pos.x,startZ-walk.pos.z);
  walk.stride+=(Math.min(1,motion/Math.max(.001,1.55*dt))-walk.stride)*(1-Math.exp(-dt*12));
@@ -376,9 +386,11 @@ function renderWalk(dt){
    }
  }
  circuitMap();
- greeting.hidden=near<0||t<captionEnd;
+ const fireworks=skyTrack&&t>=skyTrack.start||shots.some(s=>!s.origin&&t-s.start<3.3);
+ greeting.hidden=near<0||t<captionEnd||!!fireworks;
+ $('#caption').classList.toggle('skyTip',!!fireworks);
  $('#caption').classList.toggle('wish',t<captionEnd&&t<until);
- const msg=t<until?custom:tour?.held?'已到站 · 点左侧「继续下一站」':tour?'沿环路赏灯 · 拖动接手':(matchMedia('(pointer:coarse)').matches?'摇杆移动':'WASD 移动')+' · 拖动转头 · '+(walk.free?'自由升降':'点居民拜年');
+ const msg=fireworks?'点一下天空，放一朵烟花。可以连续点':t<until?custom:tour?.held?'到站了，点「继续下一站」再出发':tour?'正在自动逛街，拖动画面可停止':(matchMedia('(pointer:coarse)').matches?'摇杆移动':'WASD 移动')+' · 拖动转头 · '+(walk.free?'按升降键调高度':'点居民打招呼');
  if($('#caption').textContent!==msg)$('#caption').textContent=msg
 }
 ready.then(()=>{

@@ -33,7 +33,7 @@ function popFX(large=false){
 }
 function rocket(x,y,start,index){
  const colors=['#ffbc56','#ff5977','#80e8df','#efaeff','#ff9238'];
- shots.push({x,y,start,index,color:colors[index%5],popped:false})
+ shots.push({x,y,start,index,color:colors[index%5],popped:false,rise:.91})
 }
 let skyTrack=null;
 function trackFirework(){
@@ -86,7 +86,7 @@ function paintSkyShots(){
 
 }
 function ignite(){
- if(stepName==='waiting')ritualStep('lit','放飞心愿灯','向上轻滑，或点下方放飞');
+ if(stepName==='waiting')ritualStep('lit','放飞心愿灯','向上滑动，或点「放飞心愿灯」');
  else if(stepName==='lit')ritualStep('rise','再许一个愿','');
  else if(stepName==='rise'){leaveShow();startActivity('lantern')}
 }
@@ -166,10 +166,11 @@ function createCeremony({T,group,box,cyl,orb,beam,batch,renderer}){
  }
 }
 
-function renderRitual(){
- const age=t-stepAt,u=min(w,h),scale=min(w/4.1,h/6),floor=h*.764;
+function renderRitual(demo){
+ const state=demo===undefined?stepName:demo<1?'waiting':demo<2.7?'lit':'rise';
+ const age=demo===undefined?t-stepAt:demo-(state==='rise'?2.7:1),u=min(w,h),scale=min(w/4.1,h/6),floor=h*.764;
  const ease=q=>{q=clamp(q);return q*q*(3-2*q)};
- const lit=stepName==='rise'?1:stepName==='lit'?ease(age/.8):0,rise=stepName==='rise'?ease(age/7.6):0;
+ const lit=state==='rise'?1:state==='lit'?ease(age/.8):0,rise=state==='rise'?ease(age/7.6):0;
  const sky=c.createLinearGradient(0,0,0,h);
  for(const [p,col] of [[0,'#080e22'],[.42,'#1b2645'],[.64,'#994452'],[.73,'#ed9460'],[1,'#230e23']])sky.addColorStop(p,col);
  c.fillStyle=sky;c.fillRect(0,0,w,h);
@@ -209,10 +210,10 @@ function renderRitual(){
  {
    glow(w/2,floor-scale*1.48-rise*(floor-.94*scale),scale*1.3,'#ff8a17',lit*.71);
    c.textAlign='center';c.fillStyle='#ffe2a5';c.font='bold '+min(25,u*.054)+'px serif';
-   const words=Array.from(wishWords);
+   const words=Array.from(demo===undefined?wishWords:tour?.lampWords||'愿新一年的风，吹来好消息');
    const line=w>h?20:12;
    for(let j=0;j<words.length;j+=line)c.fillText(words.slice(j,j+line).join(''),w/2,h*.125+j/line*u*.071,w>h?w*.64:w*.83);
-   if(rise===1)cue.textContent='心愿已放飞'
+   if(demo===undefined&&rise===1)cue.textContent='心愿已放飞，点左上角返回小镇'
  }
  island.renderCeremony({scale,floor,lit,rise})
 }

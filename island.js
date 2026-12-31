@@ -279,91 +279,120 @@ function makeTown(T) {
  }
  
  const sheep=group(town,-.72,0,3.95);
- const body=group(sheep),head=group(sheep,0,1.105,.32),tail=group(sheep,0,.75,-.48);
- const fluff=0xfff8e9,apricot=0xffd8aa;
+ sheep.name='瑞雪 · 铃铛羊';
+ const body=group(sheep),head=group(sheep,0,1.188,.37),tail=group(sheep,0,.747,-.537);
+ const fluff=0xfff3d9,apricot=0xffdeb2;
  const smooth=new T.SphereGeometry(1,20,14);
  const plush=(g,col,x,y,z,a,b=a,d=a,l=false)=>part(g,smooth,col,x,y,z,a,b,d,l);
- for(let k of [-1,1])for(let j of [-1,1]){
-   cyl(body,apricot,k*.216,.223,j*.254,.098,.256);
-   plush(body,0x60301d,k*.216,.095,j*.254,.114,.089,.12)
+ // Small, softly shaded locks spread over each ellipsoid, including its back.
+ const tuftGeo=new T.SphereGeometry(1,10,7);
+ const curlGeo=new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:16},(_,i)=>{
+   const a=i*.42,r=.61-i*.034;
+   return new T.Vector3(r*cos(a),r*sin(a),.74+i*.014)
+ })),15,.159,5,false);
+ function fleece(g,cy,rx,ry,rz,n,size,mask){
+   plush(g,fluff,0,cy,0,rx,ry,rz);
+   for(let i=0;i<n;i++){
+     const a=i*2.39996,y=2*(i+.5)/n-1,r=Math.sqrt(1-y*y),x=r*sin(a),z=r*cos(a);
+     if(mask&&mask(x,y,z))continue;
+     const k=size*(1+.13*sin(i*17.13)),px=x*rx*.95,py=cy+y*ry*.95,pz=z*rz*.95;
+     const tuft=part(g,tuftGeo,[0xfff9e9,0xffebcc,0xfff4de,0xffefd7][i%4],px,py,pz,k,k*.95,k*.88);
+     tuft.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(x,y,z));
+     tuft.rotateZ(a*3);
+     if(i%3!==0)part(g,curlGeo,0xfff7df,px,py,pz,k,k,k*.89).quaternion.copy(tuft.quaternion)
+   }
  }
- plush(body,fluff,0,.602,0,.456,.416,.536);
- for(let j=0;j<35;j++){
-   let a=j*2.4,v=j/19-.84,r=Math.sqrt(1-v*v);
-   plush(body,fluff,.329*r*sin(a),.605+v*.286,.384*r*cos(a),.175)
+ for(const side of [-1,1])for(const front of [-1,1]){
+   const x=side*.208,z=front*.316+side*.035;
+   plush(body,0x573021,x,.072,z+.016,.101,.078,.116);
+   plush(body,0xffe6bf,x,.242,z,.103,.198,.11);
+   plush(body,fluff,x,.357,z,.135,.146,.134)
  }
- plush(tail,fluff,0,0,-.069,.151);
- // A wide knitted collar with a little bell below the chin.
- plush(body,0xda100e,0,.822,.358,.51,.166,.469);
- for(let k=0;k<2;k++){
-   let end=group(body,.31-k*.124,.807,.689);end.rotation.z=.31-k*.29;
-   plush(end,0xe7190b,0,-.172,0,.102,.228-k*.036,.064);
-   plush(end,0xffbe42,0,-.299+k*.04,.005,.087,.022,.061,true)
- }
- plush(body,0xffac22,0,.697,.814,.088);plush(body,0xffec8c,-.028,.734,.884,.022,.022,.012,true);
- plush(head,fluff,0,.1,0,.549,.493,.446);
- for(let j=0;j<12;j++){
-   let a=tau*j/12;
-   plush(head,fluff,.429*sin(a),.103+.38*cos(a),.03,.158)
- }
- plush(head,apricot,0,.04,.218,.439,.362,.306);
- for(let j=-2;j<=2;j++){
-   let u=.32-.031*j*j;
-   plush(head,fluff,.151*j,u+.046,.329-.032*j*j,.132,.139,.139)
- }
- for(let j=-1;j<=1;j++)for(let m=0;m<16;m++){
-   const u=m*.41,r=.088-m*.004;
-   orb(head,0xffe5ba,j*.16+sin(u)*r,.361-.039*j*j+cos(u)*r,.462-.039*j*j,.016)
- }
- for(let j=0;j<8;j++){
-   const a=(j-3.5)*.197;
-   orb(body,0xffc861,.5*sin(a),.864,.358+.466*cos(a),.021)
- }
- plush(body,0x642614,0,.676,.9,.017);
- // Fur rosettes follow the volume of the wool, including the back of the head.
- for(let j=0;j<58;j++){
-   const a=j*2.4,h=(j+.5)/29-1,r=Math.sqrt(1-h*h);
-   const x=.508*r*sin(a),y=.108+.445*h,z=.428*r*cos(a);
-   if(z<.16||y>.488)orb(head,j%3?0xfff9ee:0xffedcf,x,y,z,.081+.012*sin(a))
- }
- const charm=group(sheep,0,.724,.852);
- orb(charm,0xfbc248,0,-.04,.026,.095,.087,.065);
- cyl(charm,0xffe494,0,-.08,.024,.098,.019,true);
- orb(charm,0x7e3219,0,-.119,.025,.026);
- for(let j=0;j<5;j++)orb(charm,0xb31b12,.025*sin(j*tau/5),-.035+.025*cos(j*tau/5),.091,.017);
- orb(charm,gold,0,-.034,.105,.014,.014,.009,true);batch(charm);
- for(let j=-6;j<=6;j++){
-   const a=j*.206;
-   for(let d of [-1,1])orb(body,gold,.497*sin(a),.797+d*.027*cos(a*15),.358+.469*cos(a),.019,.013,.014)
- }
- const ears=[];
- const eyes=[];
- for(let k of [-1,1]){
-   const ear=group(head,k*.537,-.002,.053);ears.push(ear);
-   plush(ear,fluff,0,0,0,.203,.106,.111).rotation.z=-.39*k;
-   plush(ear,0xff9b85,k*.028,-.014,.073,.126,.062,.06).rotation.z=-.39*k;
+ fleece(body,.669,.431,.362,.553,114,.103);
+ fleece(head,.075,.438,.402,.413,110,.092,(x,y,z)=>z>.42&&y<.41&&Math.abs(x)<.77);
+ plush(tail,fluff,0,0,-.04,.127,.132,.134);
+ for(let i=0;i<7;i++)orb(tail,0xfff4df,.087*sin(i),.087*cos(i),-.113,.059);
+ // A cream muzzle set forward of the wool. Eyes, reflections and smile turn with it.
+ plush(head,apricot,0,.006,.206,.387,.335,.318);
+ plush(head,0xffe3bc,0,-.086,.397,.223,.155,.153);
+ const ears=[],eyes=[];
+ for(const k of [-1,1]){
+   const ear=group(head,k*.363,.101,.035);ears.push(ear);
+   plush(ear,fluff,k*.156,-.114,.013,.258,.124,.091).rotation.z=-k*.62;
+   plush(ear,0xffb49b,k*.169,-.123,.062,.202,.085,.053).rotation.z=-k*.62;
+   plush(ear,0xffc3a5,k*.192,-.159,.08,.141,.062,.038).rotation.z=-k*.62;
    batch(ear);
-   const horn=group(head,.456*k,.252,.106);
-   for(let i=0;i<20;i++){
-     const a=i*.295,r=.166-i*.006;
-     plush(horn,i%4?0xe29337:0xffb84e,k*sin(a)*r,cos(a)*r,.005*i,.082-i*.0019)
+   const curve=Array.from({length:17},(_,i)=>{
+     const f=i/16;
+     return new T.Vector3(k*(.234+.228*f),.36+.182*sin(f*2.49)-.048*f,.008-.16*f)
+   });
+   for(let i=0;i<16;i++){
+     const v=curve[i],r=.092-.0039*i;
+     plush(head,i%3?0xcd803c:0xb97134,v.x,v.y,v.z,r,r*.91,r*.89)
    }
-   batch(horn);
-   const eye=group(head,k*.174,.054,.493);
-   plush(eye,0x341b1a,0,0,0,.064,.077,.036);
-   plush(eye,0xb46220,0,-.023,.021,.051,.043,.017);
-   plush(eye,0x371916,0,.012,.025,.044,.043,.012);
-   plush(eye,0xffffff,-.015,.03,.041,.018,.018,.011,true);
-   plush(eye,0xffdf9b,.019,-.023,.04,.008,.008,.006,true);
+   const eye=group(head,k*.164,.052,.488);
+   eye.rotation.y=k*.36;
+   plush(eye,0x532915,0,0,0,.063,.069,.037);
+   plush(eye,0x281712,0,.006,.014,.056,.058,.035);
+   plush(eye,0xffffff,-.018,.026,.046,.016,.015,.007,true);
+   plush(eye,0xffc066,.016,-.032,.039,.009,.006,.004,true);
    batch(eye);eyes.push(eye);
-   plush(head,0xff8f7a,k*.271,-.025,.453,.072,.038,.019).rotation.y=.49*k;
-   for(let i=0;i<5;i++){
-     const smile=j=>[k*j*.013,-.063-.021*sin(j*PI/5),.514-j*.001];
-     beam(head,0x682b20,smile(i),smile(i+1),.008)
+   plush(head,0xffc0a0,k*.254,-.031,.443,.059,.026,.009).rotation.y=k*.63;
+   const smile=j=>[k*j*.014,-.099-.024*sin(j*PI/6)+.001*j,.551-.0014*j];
+   for(let i=0;i<6;i++)beam(head,0x582718,smile(i),smile(i+1),.007)
+ }
+ plush(head,0x633021,0,-.054,.548,.041,.025,.02);
+ beam(head,0x582718,[0,-.062,.55],[0,-.099,.55],.007);
+ for(let i=-2;i<=2;i++){
+   const x=i*.117,y=.313+.016*cos(i*3)-.013*i*i,z=.346-.018*i*i;
+   part(head,tuftGeo,fluff,x,y,z,.096,.102,.093);
+   part(head,curlGeo,0xfff9e6,x,y,z,.095,.096,.094).rotation.z=.85*i
+ }
+ // Overlapping crimson wraps and stitched plum flowers around the full collar.
+ function flower(g,x,y,z,angle,r){
+   const knot=group(g,x,y,z,angle);
+   for(let j=0;j<5;j++){
+     const a=j*tau/5;
+     orb(knot,0xffca62,r*sin(a),r*cos(a),0,r*.54,r*.79,.008).rotation.z=-a
+   }
+   orb(knot,0xffe690,0,0,.006,r*.52,r*.52,.01,true)
+ }
+ for(let j=0;j<3;j++){
+   const band=group(body,0,.807+j*.053,.361);
+   band.rotation.z=(j-1)*.105;
+   plush(band,0xa51116,0,0,0,.485,.103,.474);
+   for(let i=0;i<70;i++){
+     const a=tau*i/70;
+     orb(band,i%2?0xb71318:0xc62420,.475*sin(a),0,.461*cos(a),.035,.05,.035).rotation.z=i%2?.33:-.33
    }
  }
- plush(head,0x692e20,0,-.033,.525,.039,.026,.022);
- beam(head,0x682b20,[0,-.037,.526],[0,-.064,.515],.008);
+ for(let i=0;i<12;i++){
+   const a=(i+.5)*tau/12;
+   flower(body,.515*sin(a),.861,.361+.496*cos(a),a,.029)
+ }
+ const ribbons=[];
+ for(let i=0;i<2;i++){
+   const end=group(sheep,.401,.876-i*.073,.238);ribbons.push(end);
+   const length=i?.62:.739;
+   for(let j=0;j<18;j++){
+     const f=j/17;
+     plush(end,j%2?0xba1013:0xc41b17,.134*f,.053*sin(f*6),-length*f,.052,.092,.056)
+   }
+   for(let j=1;j<=2;j++){
+     const f=j*.38;
+     flower(end,.134*f+.051,.053*sin(f*6),-length*f,PI/2,.029)
+   }
+   for(let j=-2;j<=2;j++)beam(end,0xffbe48,[.134,j*.032,-length],[.154,.036*j-.061,-length-.11],.011);
+   batch(end)
+ }
+ const charm=group(sheep,0,.792,.868);
+ cyl(charm,0xf8aa29,0,-.027,0,.028,.079);
+ plush(charm,0xe89b21,0,-.118,0,.098,.104,.093);
+ cyl(charm,0xffda65,0,-.122,0,.105,.018,true);
+ plush(charm,0xfff2ac,-.036,-.074,.073,.019,.014,.009,true);
+ orb(charm,0x502414,0,-.152,.087,.017);
+ beam(charm,0x502414,[0,-.15,.091],[0,-.21,.049],.006);
+ batch(charm);
  shadow(land,-.72,3.96,1.99,1.51,.06);markers.push([sheep,new T.Vector3(0,.94,.23),'pet',.83]);
  const rigid=group(town);
  scene.updateMatrixWorld(true);
@@ -465,7 +494,7 @@ function makeTown(T) {
    }
  }
  // Reflect the moving lake cast only. Exclude terrain and the lake plane itself.
- const reflected=new T.PerspectiveCamera(),lakeTarget=new T.WebGLRenderTarget(384,384);
+ const reflected=new T.PerspectiveCamera(),lakeTarget=new T.WebGLRenderTarget(compactGPU?256:384,compactGPU?256:384);
  reflected.layers.set(1);
  for(const light of [sun,rim,lit])light.layers.enable(1);
  const projected=new T.Matrix4();
@@ -488,7 +517,7 @@ function makeTown(T) {
    iceFilm.visible=frustum.intersectsSphere(lakeBounds)&&(camera.userData.map?zoom>2.4:camera.position.z<-4);
    iceFilm.material.uniforms.tick.value=time;
    if(!iceFilm.visible||time<nextIce&&time>nextIce-.12)return;
-   nextIce=time+.075;
+   nextIce=time+(compactGPU?.11:.075);
    reflected.position.copy(camera.position);reflected.position.y=.038-camera.position.y;
 
    // Reconstruct from the view vector for orbit cameras as well.
@@ -556,12 +585,14 @@ function makeTown(T) {
      outskirts.animate(time,visitor.friend,time-visitor.greetAt,lamp,camera)
    }
    mats.forEach(([o,v],j)=>o.scale.x=v*(.6+.49*sin(time*3+j*163)));
+   sheep.visible=!walk||camera.position.distanceToSquared(sheep.position)<225;
    sheep.position.y=0;
-   sheep.rotation.y=.14+.13*sin(time*.87);
-   head.rotation.z=.08*sin(time*1.5)+.26*Math.max(0,1-pet/2);
-   head.rotation.x=.045*sin(time*2.4)-.21+(pet>0&&pet<1.2?.15*sin(pet*PI/1.2):0);
+   sheep.rotation.y=-.74;
+   head.rotation.z=.046*sin(time*1.5)+.095*Math.max(0,1-pet/2);
+   head.rotation.x=.028*sin(time*2.4)-.188+(pet>0&&pet<1.2?.15*sin(pet*PI/1.2):0);
    const response=pet>=0&&pet<1.6?sin(pet*PI/1.6):0;
-   head.rotation.y=.13*sin(time*.67)-.18*response;
+   head.rotation.y=.47+.092*sin(time*.67)+.23*response;
+   ribbons.forEach((end,i)=>{end.rotation.x=(i?-.32:.15)+.071*sin(time*2.9+i);end.rotation.y=-.30-.04*sin(time*2.5+i)})
    body.scale.y=1+.011*sin(time*2.25);
    ears.forEach((ear,n)=>ear.rotation.z=(n?1:-1)*(.056*sin(time*2+n)+response*.26*sin(pet*9+n)));
    charm.rotation.z=.058*sin(time*2)+response*.24*sin(pet*7);
@@ -588,7 +619,7 @@ function makeTown(T) {
      shadowMode=mode;
      hero.traverse(o=>{if(o.isMesh)o.castShadow=mode==='follow'})
    }
-   renderer.shadowMap.needsUpdate=changed||!sun.shadow.map||((!!walk||zoom>2)&&(!compactGPU||time-lastShadow>=.12+qualityDrop*.055));
+   renderer.shadowMap.needsUpdate=changed||!sun.shadow.map||((!!walk||zoom>2)&&time-lastShadow>=(compactGPU?.14+qualityDrop*.055:.068));
    if(renderer.shadowMap.needsUpdate)lastShadow=time;
    renderer.render(scene,camera);
    if(walk)ctx.drawImage(renderer.domElement,0,0,walk.w,walk.h);

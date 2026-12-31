@@ -69,9 +69,15 @@ dialog p{font-size:14px;line-height:1.6}
 @media(max-width:600px){#greet{bottom:max(184px,calc(env(safe-area-inset-bottom) + 162px))}}
 @media(max-height:530px){#actions{margin-top:0}#actions button{display:flex;justify-content:center;align-items:center;min-height:34px}#actions svg{height:18px;width:18px}}
 @media(max-width:355px){#cameraBar button{font-size:13px;padding:0 6px}#reset:not([hidden]){position:static;transform:none}#enter:before{display:none}#hint{font-size:13px;letter-spacing:.05em}}
+#caption.skyTip{border:1px solid #f4bc6f;color:#fff2c6;background:#680e0df0;box-shadow:0 3px 12px #24030066;font-weight:bold;pointer-events:none}
 #caption.wish{bottom:max(83px,calc(env(safe-area-inset-bottom) + 60px));color:#ffefbf;background:linear-gradient(110deg,#790e0ceb,#a1250ef5);border:1px solid #efd18e;padding:11px 19px;font-size:16px;letter-spacing:.04em}
 @media(max-width:690px){#caption.wish{bottom:max(178px,calc(env(safe-area-inset-bottom) + 152px))}}
 @media(max-height:530px){#caption.wish{max-width:47%;font-size:14px;bottom:8px}}
+#dawn{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4vh;color:#ffde91;background:radial-gradient(ellipse,#ae2413,#480208 80%);font:clamp(24px,6vmin,54px) Georgia,serif}
+#dawn strong{font:700 12vmin KaiTi,serif;letter-spacing:.1em;text-shadow:0 3px 17px #5f0805}
+#dawn span{font-size:4.4vmin}
+#dawn:after{content:"";width:38vmin;height:2px;background:linear-gradient(90deg,transparent,#ffdc77,transparent);animation:glimmer 1.4s ease-in-out infinite alternate}
+@keyframes glimmer{from{transform:scaleX(.46);opacity:.4}}
 #opening{position:fixed;inset:0;z-index:2;overflow:hidden}
 #opening canvas{cursor:default;pointer-events:none}
 #opening [role=status]{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -157,6 +163,7 @@ dialog p{font-size:14px;line-height:1.6}
 #postcard{display:block;max-width:100%;max-height:54vh;max-height:54dvh;margin:0 auto 7px;user-select:auto;-webkit-touch-callout:default;border-radius:5px}
 #paper small{display:block}
 .immersive #guide{visibility:hidden}
+#filmWish{position:fixed;bottom:max(9%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:5;white-space:nowrap;border:1px solid #ffedb8;background:linear-gradient(#fff2bf,#efba68);color:#72170c;font:bold 16px serif;min-height:44px;padding:8px 23px;border-radius:28px;box-shadow:0 4px 16px #2a090969}#filmWish:disabled{opacity:1;pointer-events:auto}
 #direction{position:fixed;bottom:max(env(safe-area-inset-bottom),4%);left:50%;transform:translateX(-50%);font-size:14px;color:#ffedc0;padding:9px 15px;background:#300803bd;white-space:nowrap;border-radius:25px;pointer-events:none}
 
 #raw,#another,#studio .gilt{font-size:14px;padding:10px 9px;margin:7px 2px 0}#another:disabled{display:none}#paper small{margin-bottom:3px}

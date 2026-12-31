@@ -56,9 +56,10 @@ function ball(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,TAU);c.
 function glow(x,y,r,col,a=1){
  const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col+'00');c.save();c.globalAlpha*=a;c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore()
 }
+const compactGPU=matchMedia('(pointer:coarse)').matches||Math.min(innerHeight,innerWidth)<660;
 function fit(){
  w=innerWidth;h=innerHeight;
- let d=min(2.5,devicePixelRatio,2200/max(w,h));view.width=w*d;view.height=h*d;c.setTransform(d,0,0,d,0,0);
+ let d=min(2,devicePixelRatio,(compactGPU?1440:1920)/max(w,h));view.width=w*d;view.height=h*d;c.setTransform(d,0,0,d,0,0);
  const footer=(w<780&&h>530?67:0)+Math.max(h<=530?114:158,$('#guide').offsetHeight+Math.max(13,parseFloat(getComputedStyle(document.body).paddingBottom)));
  s=min(w/946,h/1670,max(100,h-footer-71)/1332);
  center=min(h*.5,h-footer-s*666);
@@ -218,7 +219,7 @@ function frameTown(id){
 const fingers=new Map(),dots=Array.from(document.querySelectorAll('#dots button'));
 const song=$('#song'),dialog=$('dialog'),hint=$('#hint');
 let speed=0,down=null,stamp=0,pinch=0,previous=-1,custom='',until=-1;
-const tips=['进镇找居民拜年','写心愿，亲手放灯','点夜空，放烟花','到站点继续下一站'];
+const tips=['点居民打招呼','点许愿灯写心愿','点天空放烟花','点看巡游自动游览'];
 const announce=msg=>{custom=msg;until=t+2.6;hint.textContent=msg};
 const homeWishes=[
  '愿新一年的风，吹来好消息','春天去看花，秋天去看海','愿你有长途，也有小憩','愿一桌家常饭，常常坐满人',
@@ -279,7 +280,7 @@ const openHelp=()=>{
  $('#playTips').innerText=(walking?
  '想自己走？用摇杆或 WASD 移动，拖动转头。点居民，看他们挥手拜年。点灯笼后保持亮灯，再点熄灭。\n想沿街看？点自动逛街。每站停下后，点继续下一站，拨摇杆即可接手。\n点上方地名直达。找汤圆铺、春联铺、金龙、醒狮和莲花灯，集齐五福。':
  '点下方「进入水晶球」，到桥边找小羊。也可以先选地名，从喜欢的街区出发。')+
- '\n放烟花 · 进镇后点头顶夜空，可连点多处。\n放爆竹 · 到桥边看居民点火，也能直接点红鞭炮。\n许愿灯 · 写下心愿，点灯，再上滑放飞。在线勾选留言板可私信长往。\n想留念？点明信片保存眼前这一幕。';
+ '\n看巡游 · 自动看全镇的表演，轻点画面退出。\n放烟花 · 看她点火，等镜头抬起后，连续点天空就能放更多烟花。\n放爆竹 · 到桥边看居民点火，也能直接点红鞭炮。\n许愿灯 · 写下心愿，点灯，再上滑放飞。在线勾选留言板可私信长往。\n拍照 · 拖动取景，轻点画面拍下照片。点明信片可以保存带祝福的贺卡。';
  $('#dots').style.display=walking?'none':'grid';
  dialog.showModal();dialog.scrollTop=0
 };
@@ -426,7 +427,7 @@ function celebrate(){
  fired=true;snowAt=t;setStreetLights(true);petAt=t;wish('2027，新年快乐！');
  for(let i=0;i<24;i++)fire(random()*410-205,-154-random()*158,90+random()*84,t+i*.47)
 }
-const compactGPU=matchMedia('(pointer:coarse)').matches||Math.min(innerHeight,innerWidth)<660;
+
 let comfortable=compactGPU||stillMotion.matches;
 try{const saved=localStorage.getItem('comfort27');if(saved!==null)comfortable=saved==='1'}catch{}
 function showComfort(){

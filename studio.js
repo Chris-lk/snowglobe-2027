@@ -1,5 +1,5 @@
 'use strict';
-const studio=$('#studio'),direction=$('#direction');
+const filmWish=$('#filmWish'),studio=$('#studio'),direction=$('#direction');
 let feature='',began=0,wishWords='',showTimer,postFrame=null,verse=0,former=null;
 function openSheet(id,title){
  clearInput();
@@ -14,7 +14,7 @@ function cleanMode(mode){
  feature=mode;began=t;studio.close();endTour();clearInput();lastTouch=t;
  document.body.classList.add('immersive');
  if(mode==='photo'){
-   direction.textContent='拖动取景 · 双指缩放 · 轻触拍照';direction.hidden=false;
+   direction.textContent='拖动调整画面，轻点屏幕拍照';direction.hidden=false;
    clearTimeout(showTimer);showTimer=setTimeout(()=>direction.hidden=true,2700)
  }
 }
@@ -24,6 +24,10 @@ function leaveShow(){
  const exit=feature;feature='';clearInput();direction.hidden=true;
  document.body.classList.remove('immersive');
  if(exit==='film'){
+   filmWish.hidden=true;
+   const host=island.locals.find(v=>v.job==='crackers');
+   host.lit=host.launchAt=-100;
+   shots=[];setStreetLights(former.lights);snowAt=former.snowAt;
    endTour();mode(former.walking);
    Object.assign(walk,former.walk);
    if(walking){setFree(walk.free,walk.view);walk.pos.copy(former.walk.pos);walk.pitch=former.walk.pitch}
@@ -41,7 +45,7 @@ function startActivity(id){
    walk.pos.set(.06,1.44,8.85);walk.yaw=0;walk.pitch=-.145;
    master.launchAt=t;master.lit=-10;
    launchSky(w*(.29+random()*.42),h*(.23+.085*random()),2.02,master.rocket);
-   announce('继续点头顶夜空，烟花跟着你放');return
+   announce('等她点火，镜头会跟着烟花抬头');return
  }
  if(id==='crackers'){
    if(!walking)enterTown();
@@ -59,10 +63,17 @@ function startActivity(id){
    openSheet('wishForm',mailEnabled?'许愿灯 · 私密留言板':'新年心愿');$('#wishWords').focus();return}
  cleanMode(id);
  if(id==='film'){
-   former={walking,walk:{...walk,pos:walk.pos.clone()},angle,target,zoom,elevation};
+   filmWish.disabled=false;filmWish.textContent=mailEnabled?'给长往留言':'写下心愿';
+   former={lights:Number.isFinite(lampAt),snowAt,walking,walk:{...walk,pos:walk.pos.clone()},angle,target,zoom,elevation};
    mode(true);setFree(false);visit(0,false);tourButton.click();
-   // Keep the first roofline in view.
-   walk.pitch=-.065
+   soundReady();shots=[];petAt=t;
+   const host=island.locals.find(v=>v.job==='crackers');
+   host.lit=host.launchAt=-100;
+   setStreetLights(true);
+   if(tour)tour.bridge=t;
+   walk.pitch=-.145;
+   direction.textContent='自动游览全镇，轻点画面退出';direction.hidden=false;
+   clearTimeout(showTimer);showTimer=setTimeout(()=>direction.hidden=true,2900)
  }else if(ritualActive())beginRitual()
 }
 $('#festival').onclick=e=>{const button=e.target.closest('[data-feature]');if(button)startActivity(button.dataset.feature)};
@@ -71,6 +82,7 @@ const mailEnabled=!!mailbox&&location.origin==='https://chris-lk.github.io';
 let sending=null;
 $('#board').hidden=!mailEnabled;
 $('#board').onclick=()=>startActivity('board');
+filmWish.onclick=()=>{if(feature==='film'&&tour?.ceremony)startActivity(mailEnabled?'board':'lantern')};
 $('#sendWish').onchange=refreshWish;
 function refreshWish(){
  const share=mailEnabled&&$('#sendWish').checked;
@@ -78,6 +90,7 @@ function refreshWish(){
  $('#wishWords').placeholder=share?'给长往写一句话（最多 32 字）':'愿新年，胜旧年';
  $('#wishForm button').textContent=share?'发送私信，去点灯':'写好，去点灯';
  $('#privacy').textContent=share?'这条留言会私发给长往，不会公开。':'心愿只在本机放飞，不会上传。'+(mailEnabled?'想给长往留言，请勾选下方留言板。':'');
+ if(feature==='film')$('#wishForm button').textContent=share?'发送并放飞':'放飞心愿';
  $('#sendNote').hidden=true
 }
 studio.addEventListener('close',()=>{sending?.abort()});
@@ -107,10 +120,18 @@ $('#wishForm').onsubmit=async e=>{
    }
  }
  if(!studio.open)return;
- $('#signature').value='';$('#wishWords').value='';cleanMode('lantern');beginRitual();
+ $('#signature').value='';$('#wishWords').value='';
+ if(feature==='film'&&tour?.ceremony){
+   studio.close();tour.arrived=t-4;tour.wait=t+12;
+   filmWish.disabled=true;filmWish.textContent=share?'留言已发送 · 继续巡游中':'心愿已写好 · 继续巡游中';
+   tour.lampWords=share?'愿你的心意，随灯抵达':wishWords;
+   wishWords='';return
+ }
+ cleanMode('lantern');beginRitual();
  if(share)cue.textContent='私信已送达 · 点亮心愿灯'
 };
 addEventListener('keydown',e=>{
+ if(studio.open)return;
  if(e.key==='Escape'&&feature){e.preventDefault();e.stopImmediatePropagation();leaveShow()}
  else if(feature&&!ritualActive()&&feature!=='photo'&&e.key!=='Tab'){e.stopImmediatePropagation()}
 },true);
@@ -176,15 +197,40 @@ function nightSky(){
    lanternIcon(w*mod(.369*j+a+.016*sin(j+t*.8),1),h*(.62-f*.74+walk.pitch*.4),u*(.005+.003*(j%5)),.11*sin(j+t))
  }
 }
+// Keep the route intact while the bridge resident performs the opening sequence.
+function bridgeFilm(){
+ const age=t-tour.bridge,host=island.locals.find(v=>v.job==='crackers');
+ if(age>=16){tour.bridge=null;tour.title='';walk.pitch=-.145;return false}
+ tour.title=age<3?'瑞雪桥 · 小羊拜年':age<6.5?'爆竹迎春':'烟花照夜';
+ if(age>=3&&!tour.cracked){tour.cracked=true;host.lit=t;host.lastPop=0}
+ if(age>=6.5&&!tour.launched){
+   tour.launched=true;host.launchAt=t;
+   launchSky(w*.5,h*.43,2.02,host.rocket)
+ }
+ if(age>=10.2&&!tour.volley){
+   tour.volley=true;
+   for(let i=0;i<6;i++)rocket([.23,.74,.46,.68,.32,.55][i],.21+.078*(i%3),t+i*.29,i)
+ }
+ return true
+}
+function filmStop(v){
+ tour.arrived=t;
+ if(v.fair)showAt[v.fair]=t;
+ if(v.stop===1)setStreetLights(true);
+ if(v.stop===2)showAt[48]=t;
+ if(v.stop===3)snowAt=t;
+}
 function overlayShow(){
  if(!feature||feature==='photo')return;
  const age=t-began,u=min(w,h);
  if(feature==='film'){
    if(!tour){leaveShow();return}
+   if(age>2.9)direction.hidden=true;
+   if(filmWish.hidden!==!tour.ceremony)filmWish.hidden=!tour.ceremony;
    const band=h*.058;
    c.fillStyle='#11080d';c.fillRect(0,0,w,band);c.fillRect(0,h-band,w,band);
-   const v=tour.route[0],label=v.street?streetScenes[v.street]:v.fair?fairStops[v.fair]:stops[v.stop]?.title;
-   if(tour.wait&&label){
+   const v=tour.route[0],label=tour.title|| (tour.ceremony?'冰湖 · 放飞心愿灯':v.street?streetScenes[v.street]:v.fair?fairStops[v.fair]:stops[v.stop]?.title);
+   if((tour.wait||tour.title)&&label){
      c.save();c.fillStyle='#ffdfaa';c.textAlign='center';c.font='16px STSong,serif';c.fillText('✦   '+label+'   ✦',w/2,h-band*.34);c.restore()
    }
    return

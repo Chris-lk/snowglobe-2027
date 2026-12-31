@@ -20,7 +20,7 @@ const opening=(()=>{
  }
  function paint(time,progress=0){
    const p=ctx,w=innerWidth,h=innerHeight,wide=w>=1.1*h;
-   const d=min(2.5,devicePixelRatio,2200/max(w,h));
+   const d=min(2,devicePixelRatio,1620/max(w,h));
    if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
      canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
    }
@@ -96,6 +96,7 @@ const opening=(()=>{
    const progress=leaving?min(1,max(0,(ms-leaving)/1100)):0;
    if(progress>=1){finish();return}
    paint(time,progress);
+   document.getElementById('dawn')?.remove();
    if(!reduced.matches)frame=requestAnimationFrame(render)
  }
  function show(){
@@ -104,6 +105,12 @@ const opening=(()=>{
  }
  function waitOnCard(){
    waiting=true;skip.hidden=true;cancelAnimationFrame(frame);
+   if(!window.showCard27){
+     window.pendingCard27=waitOnCard;
+     document.getElementById('loadTown').hidden=false;return
+   }
+   window.pendingCard27=null;
+   document.getElementById('dawn')?.remove();
    card.hidden=true;
    if(window.townFailure){showCard27(window.townFailure);return}
    showCard27('',true)
