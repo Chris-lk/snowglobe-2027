@@ -332,7 +332,7 @@ function renderWalk(dt){
  const msg=t<until?custom:tour?.held?'已停靠 · 可转动视角或点居民':tour?'沿环路赏灯 · 拖动接手':(matchMedia('(pointer:coarse)').matches?'摇杆移动':'WASD 移动')+' · 拖动转头 · '+(walk.free?'自由升降':'点居民拜年');
  if($('#caption').textContent!==msg)$('#caption').textContent=msg
 }
-ready.then(()=>{obstacles.push(...island.walls);opening.unlock(paint);requestAnimationFrame(loop)}).catch(e=>{
+ready.then(()=>{obstacles.push(...island.walls);openingView();opening.unlock(paint);requestAnimationFrame(loop)}).catch(e=>{
  opening.unlock();console.error(e);
  if(art.frame?.width)c.drawImage(art.frame,w/2-470.5*s,h/2-791*s,941*s,1470*s);
  hint.textContent='请用支持 WebGL 的浏览器打开';

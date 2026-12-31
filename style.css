@@ -166,3 +166,8 @@ dialog p{font-size:14px;line-height:1.6}
 #perspective button[aria-pressed=true]{color:#541209;background:#ffdc91}
 @media(max-width:370px){#perspective button{padding:0 6px}#pad{left:3vw;width:98px;height:98px}}
 @media(max-height:530px){#perspective button{font-size:12px;padding:0 6px}#walkUI #perspective{right:1vw}}
+
+@media(max-aspect-ratio:4/5){
+ body:not(.opening) #audio.waiting{display:flex;align-items:center;width:auto;gap:4px;padding:0 9px}
+ body:not(.opening) #audio.waiting::after{content:"开音乐";font-size:12px;letter-spacing:0}
+}

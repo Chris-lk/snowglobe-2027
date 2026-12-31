@@ -27,7 +27,7 @@ const opening=(()=>{
    const focus=1-ease(progress),alpha=1-ease(progress*2.45);
    const j=time<lines[1][2]?0:time<lines[2][2]?1:2,t=time-lines[j][2];
    const veil=1-ease((time-8.7)/1.35);
-   if(drawGlobe&&veil<1)drawGlobe(time,focus*(.079*sin(time*.59)-.05),focus);
+   if(drawGlobe&&veil<1)drawGlobe(time,-.03+.027*focus*sin(time*.59),focus);
    p.setTransform(d,0,0,d,0,0);p.clearRect(0,0,w,h);
    if(veil>0)newYearSky(p,w,h,time,veil);
    if(!wide){

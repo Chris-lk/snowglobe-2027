@@ -156,12 +156,43 @@ function paint(time,rot=angle,intro=0){
  c.restore();c.restore()
 }
 let mapFocused=false,mapBlend=1,mapGlide=null;
+const stillMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function openingView(){
+ frameTown(0);
+ angle=target=-.03;zoom=mapGlide.zoom;elevation=mapGlide.elevation;mapBlend=1;
+}
+function orbitGlobe(dt){
+ const idle=t-lastTouch;
+ const drift=idle>6&&!feature&&!stillMotion.matches;
+ const ease=clamp((idle-6)/3);
+ const rate=1-Math.exp(-dt*(drift?.64:3.1));
+ mapBlend=rate;
+ if(drift){
+   if(mapFocused||!mapGlide?.auto){
+     const yaw=angle,when=lastTouch;
+     frameTown(null);target=yaw;lastTouch=when;
+     mapGlide={zoom:1.38,elevation:.36,auto:true}
+   }
+   target+=dt*.056*ease*ease*(3-2*ease)
+ }
+ if(mapGlide){
+   zoom+=(mapGlide.zoom-zoom)*rate;
+   elevation+=(mapGlide.elevation-elevation)*rate
+ }
+ angle+=clamp((target-angle)*rate,-dt*1.15,dt*1.15)
+}
+document.addEventListener('pointerdown',()=>{
+ if(!walking&&!opening.active){
+   lastTouch=t;
+   if(mapGlide?.auto){mapGlide=null;target=angle}
+ }
+},true);
 function frameTown(id){
  clearInput();place=id??0;mapFocused=id!=null;
  $('#actions [data-do=pet]').lastChild.nodeValue=id?'打招呼':'小羊拜年';
  $('#actions [data-do=pet]').setAttribute('aria-label',id?'向'+stops[id].name+'打招呼':'小羊拜年');$('#overview').setAttribute('aria-pressed',String(!mapFocused));
  const yaw=mapFocused?stops[id].a*step:0;
- mapGlide={zoom:mapFocused?5.7:1,elevation:mapFocused?.55:homePitch};
+ mapGlide={zoom:id===0?9.65:mapFocused?5.7:1,elevation:id===0?.155:mapFocused?.48:homePitch};
  target=angle+Math.atan2(sin(yaw-angle),cos(yaw-angle));
  lastTouch=t;
  places.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===id)))
@@ -197,10 +228,10 @@ function wish(line){
 function advanceWish(){wishIndex=(wishIndex+1)%homeWishes.length;wish(homeWishes[wishIndex])}
 blessing.onclick=advanceWish;
 $('#replay').onclick=()=>{
- dialog.close();resetView();choosePlace(0);opening.show()
+ dialog.close();resetView();openingView();opening.show()
 };
 document.addEventListener('open-globe',()=>{
- frameTown(null);angle=target=0;zoom=1;elevation=homePitch;stamp=0;lastTouch=t;until=-1;nextWish=t+5.2;wishIndex=0;
+ openingView();stamp=0;lastTouch=t;until=-1;nextWish=t+5.2;wishIndex=0;
  wish(homeWishes[0]);
  if(t>0)fire(139,-278,99)
 });
@@ -328,12 +359,14 @@ view.onpointerup=e=>{
 view.onpointercancel=()=>{fingers.clear();down=null;target=angle};
 view.onwheel=e=>{
  e.preventDefault();lastTouch=t;
- if(walking)moveWalk(0,clamp(-e.deltaY*.003,-.65,.65),0);
+ if(tour?.held)setZoom(walk.magnification*Math.exp(-e.deltaY*.0012));
+ else if(walking)moveWalk(0,clamp(-e.deltaY*.003,-.65,.65),0);
  else setZoom(zoom*Math.exp(-e.deltaY*.0012))
 };
 addEventListener('keydown',e=>{
  if(dialog.open||opening.active||studio.open)return;
  if(!walking){
+   lastTouch=t;mapGlide=null;
    if(e.key==='ArrowLeft'||e.key==='ArrowRight')select(round(angle/step)+(e.key==='ArrowLeft'?-1:1));
    if(e.key==='ArrowUp'||e.key==='ArrowDown')elevation=clamp(elevation+(e.key==='ArrowUp'?.09:-.09),-.045,1.54)
  }
@@ -349,14 +382,8 @@ function loop(now){
  if(opening.active||studio.open||document.hidden){requestAnimationFrame(loop);return}
  let dt=min(.06,(now-stamp)*.001);stamp=now;t+=dt;
  if(!walking&&!fingers.size&&!dialog.open){
-   const rate=1-Math.exp(-dt*3.1);
-   mapBlend=rate;
-   if(mapGlide){
-     zoom+=(mapGlide.zoom-zoom)*rate;
-     elevation+=(mapGlide.elevation-elevation)*rate
-   }
-   angle+=clamp((target-angle)*rate,-dt*1.32,dt*1.32)
-  }
+   orbitGlobe(dt)
+ }
  sparks=sparks.filter(a=>t-a[2]<2.5);
  if(!fired&&Date.now()>=year)celebrate();
  if(walking){renderWalk(dt);overlayShow();requestAnimationFrame(loop);return}
