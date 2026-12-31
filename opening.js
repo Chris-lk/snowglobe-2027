@@ -118,5 +118,5 @@ const opening=(()=>{
  addEventListener('resize',()=>{if(active&&reduced.matches)render(performance.now())});
  titles.onload=()=>{if(active&&reduced.matches)render(performance.now())};
  show();
- return {paint,show,unlock,get active(){return active}}
+ return {art:titles,paint,show,unlock,get active(){return active}}
 })();

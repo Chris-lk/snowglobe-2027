@@ -6,8 +6,8 @@ function makeTown(T) {
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(37,1,.1,60),town=new T.Group();
  scene.add(town);
  camera.position.set(0,8.7,17.4);camera.lookAt(0,1.72,0);camera.updateMatrixWorld();
- const lit=new T.HemisphereLight(0xbdd2ff,0xc196b3,.49);scene.add(lit);
- const sun=new T.DirectionalLight(0xffdec0,.54);sun.position.set(4,6,4);scene.add(sun);
+ const lit=new T.HemisphereLight(0xffefdf,0xedd7d1,.53);scene.add(lit);
+ const sun=new T.DirectionalLight(0xffe2bf,.55);sun.position.set(4,6,4);scene.add(sun);
  const rim=new T.DirectionalLight(0x91cfff,.39);rim.position.set(-4,3,-5);scene.add(rim);
  const warm=new T.PointLight(0xff923d,.54,5);warm.position.set(-1,2.2,3);town.add(warm);
  const {sin,cos,PI}=Math, tau=2*PI;
@@ -28,19 +28,23 @@ function makeTown(T) {
    n.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize());return n
  }
  // Batch each rigid collection independently. Animated groups retain their pivots.
- function batch(root){
+ const blocks=[],frustum=new T.Frustum(),projection=new T.Matrix4();
+ function batch(root,partition=false){
    const buckets=new Map();root.updateWorldMatrix(true,true);
    const inv=root.matrixWorld.clone().invert();
    root.traverse(o=>{
      if(!o.isMesh)return;
-     const key=o.geometry.uuid+o.material.uuid;
+     const xyz=o.matrixWorld.elements;
+     const sector=partition?Math.floor(xyz[12]/10)+','+Math.floor(xyz[14]/10):'';
+     const key=o.geometry.uuid+o.material.uuid+sector;
      if(!buckets.has(key))buckets.set(key,[]);
      buckets.get(key).push(o)
    });
    root.clear();
    buckets.forEach(list=>{
      let n=new T.InstancedMesh(list[0].geometry,list[0].material,list.length);
-     list.forEach((o,i)=>{n.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));n.setColorAt(i,new T.Color(o.userData.paint))});n.frustumCulled=false;root.add(n)
+     list.forEach((o,i)=>{n.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));n.setColorAt(i,new T.Color(o.userData.paint))});n.frustumCulled=false;root.add(n);
+     if(partition){const bounds=new T.Box3();list.forEach(m=>{if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bounds.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))});blocks.push([n,bounds])}
    })
  }
  const details=group(town),markers=[],lanterns=[],glows=[],scenery=[];
@@ -89,6 +93,10 @@ function makeTown(T) {
        beam(f,roof,a,b,.049);beam(f,gold,[a[0],a[1]-.045,r],[b[0],b[1]-.045,r],.013,true);
        orb(f,ice,a[0]*.955,a[1]+.055,r*.944,.102,.057,.091)
      }
+     for(let j=-6;j<=6;j++){
+       const x=j/6;
+       beam(f,0x394960,[x*r,h*.35*x**4-.022,r],[x*r*.934,h*.35*x**4+.033,r*.93],.033)
+     }
      orb(f,gold,r,h*.35,r,.057,.06,.056,true)
    }
  }
@@ -109,6 +117,11 @@ function makeTown(T) {
        box(side,0xffdc76,j*d*.48,h*.53,d+.018,d*.67,h*.36,.01,true)
      }
      for(let j=-4;j<=4;j++)box(side,wood,d*j/5,h*.54,d+.034,.024,h*.58,.03);
+     if(i===0)for(const dir of [-1,1]){
+       const window=group(side,dir*d*.488,h*.463,d+.057);
+       box(window,red,0,0,0,.173,.173,.019).rotation.z=.785;
+       for(let n=0;n<4;n++)orb(window,0xffc062,.052*sin(n*PI/2),.052*cos(n*PI/2),.013,.029,.029,.009,true)
+     }
      for(let k of [.32,.61,.74])box(side,wood,0,h*k,d+.045,1.35*r,.024,.03)
    }
    eaves(u,h,r,r*.64);
@@ -229,7 +242,7 @@ function makeTown(T) {
  const sheep=group(town,-.72,0,3.95);
  const body=group(sheep),head=group(sheep,0,1.105,.32),tail=group(sheep,0,.75,-.48);
  const fluff=0xfff8e9,apricot=0xffd8aa;
- const smooth=new T.SphereGeometry(1,24,16);
+ const smooth=new T.SphereGeometry(1,20,14);
  const plush=(g,col,x,y,z,a,b=a,d=a,l=false)=>part(g,smooth,col,x,y,z,a,b,d,l);
  for(let k of [-1,1])for(let j of [-1,1]){
    cyl(body,apricot,k*.216,.223,j*.254,.098,.256);
@@ -259,6 +272,15 @@ function makeTown(T) {
    let u=.32-.031*j*j;
    plush(head,fluff,.151*j,u+.046,.329-.032*j*j,.132,.139,.139)
  }
+ for(let j=-1;j<=1;j++)for(let m=0;m<16;m++){
+   const u=m*.41,r=.088-m*.004;
+   orb(head,0xffe5ba,j*.16+sin(u)*r,.361-.039*j*j+cos(u)*r,.462-.039*j*j,.016)
+ }
+ for(let j=0;j<8;j++){
+   const a=(j-3.5)*.197;
+   orb(body,0xffc861,.5*sin(a),.864,.358+.466*cos(a),.021)
+ }
+ plush(body,0x642614,0,.676,.9,.017);
  const eyes=[];
  for(let k of [-1,1]){
    plush(head,fluff,k*.537,-.002,.053,.203,.106,.111).rotation.z=-.39*k;
@@ -270,9 +292,11 @@ function makeTown(T) {
    }
    batch(horn);
    const eye=group(head,k*.174,.054,.493);
-   plush(eye,0x341b1a,0,0,0,.056,.074,.036);
-   plush(eye,0xffffff,-.015,.03,.032,.018,.018,.011,true);
-   plush(eye,0xffdf9b,.019,-.023,.032,.008,.008,.006,true);
+   plush(eye,0x341b1a,0,0,0,.064,.077,.036);
+   plush(eye,0xb46220,0,-.023,.021,.051,.043,.017);
+   plush(eye,0x371916,0,.012,.025,.044,.043,.012);
+   plush(eye,0xffffff,-.015,.03,.041,.018,.018,.011,true);
+   plush(eye,0xffdf9b,.019,-.023,.04,.008,.008,.006,true);
    batch(eye);eyes.push(eye);
    plush(head,0xff8f7a,k*.271,-.025,.453,.072,.038,.019).rotation.y=.49*k;
    for(let i=0;i<5;i++){
@@ -302,7 +326,7 @@ function makeTown(T) {
  const q=new T.Vector3();
  let resolution=0;
  function render(ctx,time,angle,zoom,lamp,pet,size,hits,elevation,walk,placeId=0,guest){
-   const newSize=Math.min(walk?1680:1090,Math.max(520,Math.round(size/32)*32));
+   const newSize=Math.min(walk?(walk.w<660?1280:1540):1090,Math.max(520,Math.round(size/32)*32));
    const aspect=walk?walk.w/walk.h:1;
    const rw=Math.round(newSize*Math.min(1,aspect)),rh=Math.round(newSize/Math.max(1,aspect));
    if(resolution!==rw*10000+rh){resolution=rw*10000+rh;renderer.setSize(rw,rh,false)}
@@ -343,12 +367,18 @@ function makeTown(T) {
      const flicker=Math.max(0,Math.min(1,(lamp-i*.075)*4,(6-lamp)/2));o.material.opacity=k*(1+.21*sin(time*3+i)+flicker);o.scale.setScalar(1.26+1.57*flicker)
    });
    warm.intensity=.55+Math.max(0,Math.min(1,lamp*1.6,(7-lamp)*.5))*.87;
+   if(walk){
+     camera.updateMatrixWorld();
+     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+     for(const [mesh,bounds] of blocks)mesh.visible=frustum.intersectsBox(bounds)
+   }
    renderer.render(scene,camera);
    if(walk)ctx.drawImage(renderer.domElement,0,0,walk.w,walk.h);
    else ctx.drawImage(renderer.domElement,-473,-473,946,946);
    const order=[];
    markers.forEach(([o,p,kind,r,model=0])=>{
      if(model!==placeId)return;
+     if(walk&&kind.startsWith('local')&&(!o.visible||!o.parent.visible))return;
      if(!model&&(kind.startsWith('fair')||kind.startsWith('local')||kind.startsWith('friend')||kind==='streetLamp')&&!walk)return;
      q.copy(p).applyMatrix4(o.matrixWorld);
      if(!walk&&q.z<-.63&&elevation<.85)return;

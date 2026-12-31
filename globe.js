@@ -4,7 +4,7 @@ const {PI,abs,cos,sin,min,max,round,floor}=Math,TAU=2*PI,step=TAU/6;
 const clamp=(v,l=0,h=1)=>max(l,min(h,v)),mod=(x,n)=>((x%n)+n)%n;
 const art={};
 let island;
-const ready=Promise.all(['frame','toys'].map(k=>{const img=art[k]=new Image();img.src=k+'.webp';return img.decode()})).then(()=>{
+const ready=Promise.all(['frame','toys','toys27','profile27'].map(k=>{const img=art[k]=new Image();img.src=k+'.webp';return img.decode()})).then(()=>{
  // Feather the static lacquer surround into the wider table.
  const layer=document.createElement('canvas');layer.width=941;layer.height=1470;
  const b=layer.getContext('2d');b.drawImage(art.frame,0,0);
@@ -79,6 +79,7 @@ function burst(x,y,u,r,col){
  c.restore()
 }
 function cue(){
+ if(feature)return;
  if(t<until||down||dialog.open||zoom>1.1||busy)return;
  const n=floor(t/4.6)%6;
  if(n<1||n>4)return;
@@ -155,7 +156,7 @@ function paint(time,rot=angle,intro=0){
      burst(x,y,mod(t-at,9.7),r,at>4?'#ff9244':'#ffbc57')
    }
  }
- for(let a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
+ if(feature!=='gala')for(let a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
 
  const renderScale=opening.active?max(s,wide?min(w*.44/941,h*.76/1108):h*.355/465):s;
  island.render(c,t,angle,zoom,t-lampAt,t-petAt,view.width*946*renderScale/w,seen,elevation-intro*(wide?.025:.105),null,place,walk);
@@ -169,7 +170,7 @@ function paint(time,rot=angle,intro=0){
 const fingers=new Map(),dots=Array.from(document.querySelectorAll('#dots button'));
 const song=$('#song'),dialog=$('dialog'),hint=$('#hint');
 let speed=0,down=null,stamp=0,pinch=0,previous=-1,custom='',until=-1;
-const tips=[matchMedia('(pointer:coarse)').matches?'单指转动 · 双指缩放 · 点地名换景':'拖动转动 · 滚轮缩放 · 点地名换景','点上方「走进小镇」找人拜年','长按夜空，放一场大烟花','点下方图标，试试小机关'];
+const tips=['点「新春」拍照、许愿、看巡游',matchMedia('(pointer:coarse)').matches?'单指转动 · 双指缩放 · 点地名换景':'拖动转动 · 滚轮缩放 · 点地名换景','点上方「走进小镇」找人拜年','长按夜空，放一场大烟花','点下方图标，试试小机关'];
 const announce=msg=>{custom=msg;until=t+2.6;hint.textContent=msg};
 const homeWishes=[
  '愿新一年的风，吹来好消息','春天去看花，秋天去看海','愿你有长途，也有小憩','愿一桌家常饭，常常坐满人',
@@ -330,6 +331,7 @@ view.onpointerup=e=>{
  if(!down)return;
  const dx=e.clientX-down.x,dy=e.clientY-down.y;
  if(down.resumed&&Math.hypot(dx,dy)<8){down=null;return}
+ if(feature==='photo'&&Math.hypot(dx,dy)<8){down=null;captureCard();return}
  if(walking){
    if(Math.hypot(dx,dy)<8)walkTap(e.clientX,e.clientY,t-down.time);
    down=null;return
@@ -351,7 +353,7 @@ view.onwheel=e=>{
  else zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.85,2.06)
 };
 addEventListener('keydown',e=>{
- if(dialog.open||opening.active)return;
+ if(dialog.open||opening.active||studio.open)return;
  if(!walking){
    if(e.key==='ArrowLeft'||e.key==='ArrowRight')select(round(angle/step)+(e.key==='ArrowLeft'?-1:1));
    if(e.key==='ArrowUp'||e.key==='ArrowDown')elevation=clamp(elevation+(e.key==='ArrowUp'?.09:-.09),-.045,1.54)
@@ -365,18 +367,18 @@ function celebrate(){
  for(let i=0;i<24;i++)fire(random()*410-205,-154-random()*158,90+random()*84,t+i*.47)
 }
 function loop(now){
- if(opening.active){requestAnimationFrame(loop);return}
+ if(opening.active||studio.open||document.hidden){requestAnimationFrame(loop);return}
  let dt=min(.06,(now-stamp)*.001);stamp=now;t+=dt;
  if(!walking&&!fingers.size&&!dialog.open){
-   if(t-lastTouch>9&&!busy&&abs(zoom-1)<.005&&abs(elevation-homePitch)<.005)target+=dt*.124;
+   if(!feature&&t-lastTouch>9&&!busy&&abs(zoom-1)<.005&&abs(elevation-homePitch)<.005)target+=dt*.124;
    angle+=(target-angle)*(1-Math.exp(-dt*6.5))
   }
  sparks=sparks.filter(a=>t-a[2]<2.5);
  if(!fired&&Date.now()>=year)celebrate();
- if(walking){renderWalk(dt);requestAnimationFrame(loop);return}
+ if(walking){renderWalk(dt);overlayShow();requestAnimationFrame(loop);return}
  if(t>=nextWish&&!dialog.open)advanceWish();
  $('#reset').hidden=abs(elevation-homePitch)<.005&&abs(zoom-1)<.005;
- paint(t);
+ paint(t);overlayShow();
  const index=mod(round(angle/step),6);
  if(previous!==index){previous=index;dots.forEach((b,i)=>b.classList.toggle('active',i===index))}
  const msg=t<until?custom:tips[floor(t/4.6)%tips.length];

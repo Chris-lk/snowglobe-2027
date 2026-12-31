@@ -96,6 +96,24 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
    orb(face,jade,0,.495,.506,.094);
    orb(jaw,red,0,-.11,.261,.36,.098,.24);
    for(let j=-4;j<=4;j++)cyl(jaw,lion?fur:gold,j*.068,-.27,.31,.039,.31-.037*Math.abs(j));
+   if(lion){
+     for(let d of [-1,1]){
+       for(let j=0;j<10;j++){
+         orb(face,j%2?fur:0xffdeae,d*(.083+j*.059),.346+.092*sin(j*.44),.553,.058);
+         orb(face,fur,d*(.053+j*.051),-.169+.029*sin(j*.67),.726-j*.014,.048)
+       }
+       for(let j=0;j<8;j++)orb(face,gold,d*.318+.227*sin(j*PI/4),.16+.226*cos(j*PI/4),.502,.023,true);
+       orb(face,red,d*.575,.429,.026,.133,.149,.053)
+     }
+   }
+   if(lion){
+     for(const d of [-1,1]){
+       const lid=group(base,d*.318,.16,.646);
+       orb(lid,red,0,0,0,.255,.21,.031);
+       orb(lid,fur,0,-.125,.012,.25,.082,.042);batch(lid);
+       beats.push(time=>{lid.scale.y=Math.max(.001,1-Math.abs(time%4-1.5)*6);lid.visible=lid.scale.y>.005})
+     }
+   }
    batch(face);batch(jaw);return jaw
  }
  function dance(id,base){
@@ -107,6 +125,9 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
      cyl(segment,gold,0,0,0,size*1.02,.069,true).rotation.z=PI/2;
      if(!lion)part(segment,coneGeo,gold,0,size,0,.079,.22,.089,true);
      else for(let k=-2;k<=2;k++)orb(segment,fur,k*.16,-.24,.19,.119);
+     if(lion)for(let n=0;n<9;n++){
+       const a=n*PI/4;orb(segment,gold,.39*sin(a),.06+.13*cos(2*a),.36*cos(a),.043)
+     }
      batch(segment);train.push(segment)
    }
    const legs=[];
@@ -137,12 +158,32 @@ function buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,po
    shadow(base,0,0,4.16,1.6,.032);
    mark(head,id,0,0,0,1.04);mark(base,id,0,1.19,0,1.5);
    point(id/16,0,14.45,1.62,2.1);
+   if(!lion){
+     // Keep the stage show available while the lantern troupe follows the promenade.
+     const parade=group(world),float=puppet.clone();parade.add(float);
+     float.scale.setScalar(.68);
+     mark(float,32,0,1.2,0,1.22);
+     shadow(parade,0,18.58,3.22,1.26,.039);
+     beats.push(time=>{
+       const a=time*.09;
+       parade.rotation.y=a;
+       float.position.set(0,0,18.58);
+       float.rotation.y=Math.PI;
+       float.children.forEach((member,k)=>{
+         member.position.copy(puppet.children[k].position);
+         member.rotation.copy(puppet.children[k].rotation);
+         if(k===0)member.rotation.y=-1.21+.25*sin(time*2);
+         if(k>=15)member.rotation.y=-1.35
+       })
+     })
+   }
    beats.push(time=>{
      const play=time-showAt[id]<3,speed=play?6:2.2,u=time*2.2;
      puppet.position.x=.17*sin(u*.73);
      head.rotation.y=.28*sin(u);head.rotation.z=.135*sin(u+.4);
      head.rotation.x=.1+.19*sin(time*speed);
      jaw.rotation.x=.24+.23*sin(time*speed*2);
+     if(!lion){base.position.x=1.08*sin(time*.46);base.position.z=14.45+.91*sin(time*.72);base.rotation.y=.21*cos(time*.46)}
      if(lion){
        head.position.set(.29*sin(u),1.39+.17*cos(u)+.09*sin(time*speed),.52);
        train.forEach((s,j)=>s.position.set(.29*sin(u-j*.24),.86+.08*cos(u-j*.3),.24-j*.239))

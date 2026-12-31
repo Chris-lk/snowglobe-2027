@@ -64,7 +64,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    const a=tauOf(j,144),r=promenadeRadius,slab=group(ground,0,0,0,a);
    box(slab,j%2?0x889eb6:0x95a9be,0,-.02,r,.91,.035,2.04);
    for(const k of [-1,1])box(slab,0xffba51,0,.004,r+k*.94,.856,.018,.054,true);
-   if(j%4===2){
+   if(j%4===2&&j!==18&&j!==126){
      cyl(slab,wood,0,.77,r+1.26,.055,1.58);
      cyl(slab,gold,0,1.49,r+1.26,.114,.09,true);
      lamp(slab,0,1.87,r+1.26,1.12);
@@ -77,7 +77,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    const a=tauOf(j,72),r=32+rnd()*7,y=5+rnd()*10;
    part(ground,coneGeo,0x334c68,r*sin(a),y*.48,r*cos(a),5,y,5);
    part(ground,coneGeo,0xbfd5e6,r*sin(a),y*.87,r*cos(a),1.48,y*.28,1.48);
-   let d=24+rnd()*3;fir(ground,d*sin(a),d*cos(a),1+rnd())
+   let d=27+rnd()*3;fir(ground,d*sin(a),d*cos(a),1+rnd())
  }
  for(let j=0;j<6;j++){
    const road=group(ground,0,0,0,j*step);
@@ -144,11 +144,11 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
  }
  const orchard=group(ground,0,0,0,5*step);
  for(let k of [-1,1])for(let j=0;j<6;j++){
-   const x=k*(2.07+(j%2)*1.86),z=11.67+j*1.13;
+   const x=k*((j===2?2.89:2.07)+(j%2)*1.86),z=11.67+j*1.13;
    const tree=group(orchard,x,0,z);point(5,x,z,.28,2.52);
    cyl(tree,wood,0,.85,0,.133,1.72);
    for(let n=0;n<8;n++){
-     let u=.96*sin(n*2.4),v=.94*cos(n*2.4),y=1.68+rnd()*1.31;
+     let u=(j===2?.61:.96)*sin(n*2.4),v=.94*cos(n*2.4),y=1.68+rnd()*1.31;
      beam(tree,wood,[0,1,0],[u,y,v],.048);
      for(let l=0;l<8;l++)orb(tree,l%3===0?0xffb1a7:0xd62944,u+rnd()*.68-.34,y+rnd()*.49,v+rnd()*.56-.28,.145);
      orb(tree,ice,u,y+.46,v,.356,.093,.31);
@@ -208,56 +208,22 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
  });
  ground.updateWorldMatrix(true,true);
  for(const b of bulbs)markers.push([world,b.getWorldPosition(new T.Vector3()),'streetLamp',.22]);
- batch(ground);
+ batch(ground,true);
  // Moving arms retain their own pivot. Character bodies share the same palette as the town.
+ const atelier=makeKeepsakes({T,group,plush,orb,cyl,beam,part,coneGeo,batch,box});
  stops.slice(1).forEach(({a,z},i)=>{
    const base=group(world,0,0,0,a*step),actor=group(base,0,0,z);
    shadow(base,0,z,2.36,1.84,.03);
-   const body=group(actor),arm=group(actor,.33,.93,0),hand=group(actor,-.32,.93,0);
-   const coat=[red,ice,0xda2450][i],hat=[0x214760,0xeb2310,0x361724][i],skin=i===1?ice:0xffd0a5;
-   for(let k of [-1,1]){
-     plush(body,black,k*.19,.128,.053,.164,.117,.22);
-     if(i!==1)cyl(body,hat,k*.18,.34,0,.124,.43)
-   }
-   plush(body,coat,0,.655,0,.447,i===1?.566:.435,.378);
-   for(let k=0;k<3;k++)orb(body,i===1?black:gold,0,.51+k*.149,.372,.038);
-   plush(hand,coat,0,-.18,0,.139,.27,.159);
-   plush(hand,hat,0,-.411,.021,.133);plush(hand,0xffe4b8,0,-.324,0,.145,.064,.16);
-   plush(arm,coat,.146,.093,0,.241,.132,.14).rotation.z=.59;
-   plush(arm,hat,.339,.25,0,.128);
-   plush(body,i===0?0xffac36:red,0,1,.016,.441,.131,.404);
-   plush(body,skin,0,1.372,0,.452,.43,.431);
-   for(let k of [-1,1]){
-     plush(body,black,.171*k,1.365,.401,.041,.058,.032);
-     orb(body,0xffffff,.171*k-.011,1.385,.432,.012,.012,.011,true);
-     plush(body,0xff8276,.254*k,1.28,.352,.064,.032,.033);
-     beam(body,wood,[0,1.21,.405],[.074*k,1.24,.402],.012)
-   }
-   if(i===1)part(body,coneGeo,0xff7c07,0,1.295,.518,.068,.268,.063).rotation.x=PI/2;
-   plush(body,hat,0,1.635,-.044,.479,.303,.473);
-   if(i===2){
-     for(let k of [-1,1]){
-       plush(body,hat,k*.34,1.834,0,.189);plush(body,red,k*.366,1.781,.15,.114,.055,.094);
-       orb(body,gold,k*.368,1.748,.236,.045)
-     }
-     cyl(arm,wood,.36,.328,.012,.02,.42);
-     beam(arm,wood,[.35,.534,0],[.762,.534,0],.02);
-     cyl(arm,gold,.75,.367,0,.01,.333);lamp(arm,.75,.063,0,.75)
-   }else{
-     cyl(body,i===1?red:0x316484,0,1.567,0,.476,.13);
-     plush(body,i===1?ice:gold,0,1.951,-.026,.097)
-   }
-   if(i===0){
-     cyl(arm,wood,.342,.576,0,.019,.82);
-     for(let j=0;j<3;j++)plush(arm,red,.342,.639+j*.181,0,.105)
-   }
+   const {body,head,eyes,arm,hand}=i===1?atelier.snowman(actor):silkToys(T,group,actor,i===2);
+   if(eyes){head.remove(eyes);batch(head);batch(eyes);head.add(eyes)}
    const mini=miniatures[i],doll=group(mini,0,0,i===1?.88:1.32);
-   const miniBody=body.clone(),miniArm=arm.clone();
-   const miniHand=hand.clone();doll.add(miniBody,miniArm,miniHand);batch(hand);batch(miniHand);doll.scale.setScalar(i===1?1.34:1.18);
-   batch(miniBody);batch(miniArm);
+   const miniBody=body.clone(),miniArm=arm.clone(),miniHead=head.clone();doll.add(miniHead);
+   const miniHand=hand.clone();doll.add(miniBody,miniArm,miniHand);if(eyes){batch(hand);batch(miniHand)}doll.scale.setScalar(i===1?1.34:1.18);
+   if(eyes){batch(miniBody);batch(miniArm)}
    shadow(mini,0,doll.position.z,2.59,1.86,.104);
    markers.push([doll,new T.Vector3(0,1.1,0),'friend'+(i+1),1.32,i+1]);
-   batch(body);batch(arm);actors.push({actor,arm,doll,miniArm,hand,miniHand});point(a,0,z,.64,2.14);
+   if(eyes){batch(body);batch(arm)}
+   actors.push({actor,arm,doll,miniArm,hand,miniHand,head,eyes,miniHead});point(a,0,z,.64,2.14);
    markers.push([actor,new T.Vector3(0,1.08,0),'friend'+(i+1),.96])
  });
  // Local street coordinates keep the footpaths clear of stalls and lampposts.
@@ -278,16 +244,19 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    for(let j=0;j<3;j++)plush(body,gold,.037,.575+j*.126,.301,.032);
    plush(body,black,0,1.36,-.056,.43,.43,.412);
    plush(body,0xffc79d,0,1.289,.067,.406,.368,.377);
+   atelier.plum(body,.165,.627,.268,.054,trim);
+   const elder=job==='family'&&(road===.75||road===5.25);
+   const eyelids=who.eyelids=group(root,0,1.29,0);
    for(const k of [-1,1]){
-     plush(body,black,k*.147,1.29,.42,.043,.061,.032);
-     plush(body,0xffffff,k*.147-.008,1.312,.448,.013,.014,.012,true);
+     plush(eyelids,black,k*.147,0,.42,.049,.063,.032);orb(eyelids,0x93451b,k*.147,-.026,.444,.034,.025,.012);
+     plush(eyelids,0xffffff,k*.147-.008,.022,.448,.013,.014,.012,true);
      plush(body,0xff8073,k*.232,1.217,.368,.067,.032,.032);
      beam(body,wood,[0,1.16,.422],[.055*k,1.187,.412],.011);
-     plush(body,black,k*.314,1.478,.258,.095,.161,.078).rotation.z=k*.49;
-     if(i%2){
+     plush(body,elder?0xb9aeab:black,k*.314,1.478,.258,.095,.161,.078).rotation.z=k*.49;
+     if(i%2&&!elder){
        plush(body,black,k*.342,1.61,0,.178);
        plush(body,trim,k*.364,1.574,.137,.103,.063,.068);
-       plush(body,gold,k*.361,1.573,.204,.038)
+       atelier.plum(body,k*.361,1.573,.204,.075,trim)
      }
      const leg=group(root,k*.143,.41,0),arm=group(root,k*.311,.87,0);
      plush(leg,black,0,-.155,0,.112,.207,.127);
@@ -298,12 +267,12 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      plush(arm,trim,0,-.405,.014,.099,.119,.102);
      batch(leg);batch(arm);who.legs.push(leg);who.arms.push(arm)
    }
-   if(!(i%2)){
+   if(elder){plush(body,0xcfc3b7,0,1.573,-.037,.441,.167,.413)}else if(!(i%2)){
      plush(body,trim,0,1.62,-.02,.439,.236,.42);
      plush(body,fur,0,1.545,0,.459,.094,.429);
      plush(body,fur,0,1.88,0,.105)
    }else for(let j=-1;j<=1;j++)plush(body,black,j*.123,1.565,.34,.101,.121,.058).rotation.z=.37;
-   batch(body);
+   batch(body);batch(eyelids);
    markers.push([root,new T.Vector3(0,1.03,0),'local'+i,.72]);
    if(job==='hang'||job==='lamp'){
      who.line=job==='hang'?'一起挂盏灯，把福气迎进门。':'灯亮了，愿你归途总有光。';
@@ -336,16 +305,24 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    resident(a,-.63,a?8.76:11.7);resident(a,.63,a?8.76:11.7);
    if(a%2)resident(a,-1.01,14.35)
  }
- resident(0,.37,5.15,'crackers');resident(1,.93,14.6,'hang');resident(5,.95,14.6,'lamp');
+ resident(0,.37,5.15,'crackers');resident(1,1.27,12.76,'hang');resident(5,1.27,12.76,'lamp');
  const animateFair=buildFair({T,world,group,orb,box,cyl,beam,part,coneGeo,batch,markers,point,shadow,resident,locals,step});
+ const skyLane=landscape({T,world,group,orb,beam,box,cyl,batch,step,pool,point,actors});
+ const animateLanes=buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,resident,shadow,point,step,markers});
  function promenade(time,camera){
    for(const [i,v] of locals.entries()){
+     v.eyelids.scale.y=Math.min(1,.12+Math.abs((time*.94+i*.67)%4.47-1.94)*12);
+     if(v.job==='family')continue;
+     const matrix=v.root.matrixWorld.elements;
+     v.root.visible=Math.hypot(camera.position.x-matrix[12],camera.position.z-matrix[14])<16;
+     if(!v.root.visible)continue;
      const {root,job,arms,legs}=v,dt=Math.max(0,Math.min(.1,time-(v.last??time)));
      v.last=time;
      const hello=v.until>time;
      const here=root.matrixWorld.elements;
      const paused=job==='walk'&&Math.hypot(camera.position.x-here[12],camera.position.z-here[14])<.69;
      if(!hello&&!paused)v.clock+=dt;
+     root.scale.y=root.scale.x*(1+.006*sin(time*2+i));
      const phase=v.clock*.39,pace=sin(v.clock*6.2);
      let direction=0,moving=0;
      if(job==='walk'){
@@ -355,6 +332,17 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
        moving=paused?0:Math.min(1,Math.abs(cos(phase))*2);
      }
      const pos=root.getWorldPosition(new T.Vector3());
+     if(job==='walk'&&v.z<12&&!hello){
+       const chat=time%18;
+       if(chat<3.25&&Math.abs(v.z-8.76)<.2){
+         const friend=locals[i+(v.x<0?1:-1)];
+         if(friend&&Math.abs(friend.root.position.z-root.position.z)<1.96){
+           direction=Math.atan2(friend.x-v.x,friend.root.position.z-root.position.z);
+           moving=0;v.clock-=paused?0:dt;
+           root.rotation.x=.052*sin(time*5+i*3)
+         }
+       }else root.rotation.x=0
+     }
      if(hello){
        direction=Math.atan2(camera.position.x-pos.x,camera.position.z-pos.z)-v.road*step;
        moving=0
@@ -370,6 +358,11 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      const wave=hello?Math.min(1,(v.until-time)*4,(time+2.7-v.until)*3):0;
      const salute=job==='walk'&&v.x<0?1:0;
      arms[salute].rotation.z+=(salute?1:-1)*wave*(2.18+.34*sin(time*10));
+     if(job==='walk'&&!hello&&moving<.46){
+       const reach=1-moving/.46;
+       arms[0].rotation.order='YXZ';arms[0].rotation.x=-1.95*reach;arms[0].rotation.y=.76*reach;
+       arms[0].rotation.z=-.24+.19*reach*sin(time*6)
+     }else arms[0].rotation.y=0;
      if(v.lantern){
        const cycle=v.clock%8,lift=job==='lamp'?1:Math.min(1,cycle/2,(8-cycle)/1.7);
        const y=.74+.58*lift;
@@ -391,16 +384,24 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    }
  }
  return {world,walls,miniatures,locals,animate(time,id,elapsed,lampTime,camera){
-   if(world.visible){promenade(time,camera);animateFair(time)}
+   if(world.visible){promenade(time,camera);animateFair(time);animateLanes(time,camera);skyLane(time,camera)}
    const glow=Math.max(0,Math.min(1,lampTime*2,(6-lampTime)*.6));
    festive.color.setRGB(1+glow,1+glow*2.7,1+glow*.4);
-   fill.intensity=.66+glow*.54;
+   fill.intensity=.99+glow*.54;
    fill.position.copy(camera.position);fill.position.y+=1.25;
-   actors.forEach(({actor,arm,doll,miniArm,hand,miniHand},i)=>{
+   actors.forEach(({actor,arm,doll,miniArm,hand,miniHand,head,eyes,miniHead},i)=>{
+     actor.visible=!world.visible||camera.position.distanceTo(actor.getWorldPosition(new T.Vector3()))<22;
      const wave=id===i+1&&elapsed>=0&&elapsed<2.6?sin(Math.PI*elapsed/2.6):0;
-     arm.rotation.z=-.52+.055*sin(time*2);
-     hand.rotation.z=miniHand.rotation.z=-.39-wave*(1.94+.34*sin(elapsed*10));
-     actor.position.y=.065;
+     arm.rotation.z=i===1?1.13+.11*sin(time*2):(i===2?.64:1.16)+.019*sin(time*2);
+     arm.rotation.x=-.24;
+     head.rotation.set(.033*sin(time*1.7)+wave*.076,.167*sin(time*.77+i),.044*sin(time+i)-wave*.084);
+     miniHead.rotation.copy(head.rotation);
+     if(!eyes)actor.userData.fabric.value=Math.max(0,1-Math.abs((time+i*.83)%4.1-1.74)*10);
+     if(eyes)eyes.scale.y=miniHead.children[miniHead.children.length-1].scale.y=Math.min(1,.085+Math.abs((time+i*.86)%4.16-2)*11);
+     actor.scale.y=1+.005*sin(time*2+i);
+     doll.scale.y=doll.scale.x*actor.scale.y;
+     hand.rotation.z=miniHand.rotation.z=-.52-wave*(1.42+.22*sin(elapsed*9));
+     actor.position.y=i===1?.04:.012;
      actor.rotation.y=.1*sin(time*1.4+i);
      doll.rotation.copy(actor.rotation);doll.position.y=actor.position.y;
      miniArm.rotation.copy(arm.rotation)

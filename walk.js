@@ -81,7 +81,7 @@ for(const [id,dir] of [['#up',1],['#down',-1]]){
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{sticks.up=0}
 }
 addEventListener('keydown',e=>{
- if(!walking||dialog.open||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(!walking||dialog.open||studio.open||e.altKey||e.ctrlKey||e.metaKey)return;
  if(['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
    e.preventDefault();keys.add(e.code)
  }
@@ -153,7 +153,7 @@ const ringPoint=(a,r=promenadeRadius)=>({x:r*sin(a),z:r*cos(a)});
 const itinerary=[{...ringPoint(0,9.34),stop:0},ringPoint(0)];
 for(let j=1;j<=96;j++){
  const a=j*TAU/96,stop=stops.findIndex(s=>abs(s.a*step-a)<.001);
- itinerary.push({...ringPoint(a),stop:stop>0?stop:undefined,fair:fairStops[j]?j:0})
+ itinerary.push({...ringPoint(a),stop:stop>0?stop:undefined,fair:fairStops[j]?j:0,street:streetScenes[j]?j:0})
 }
 let tour=null;
 function endTour(){
@@ -219,15 +219,21 @@ tourButton.onclick=()=>{
 function stroll(dt){
  const v=tour.route[0],p=walk.pos;
  const dx=v.x-p.x,dz=v.z-p.z,d=Math.hypot(dx,dz);
- const pause=v.stop!==undefined||v.fair;
- const facing=d<.075&&pause?(v.fair?v.fair*TAU/96:stops[v.stop].a*step):Math.atan2(-dx,-dz);
+ const pause=v.stop!==undefined||v.fair||v.street;
+ const facing=d<.075&&pause?(v.street?v.street*TAU/96+PI:v.fair?v.fair*TAU/96:stops[v.stop].a*step):Math.atan2(-dx,-dz);
  const diff=facing-walk.yaw;
- walk.yaw+=clamp(Math.atan2(sin(diff),cos(diff)),-dt*2.55,dt*2.55);
+ const turn=Math.atan2(sin(diff),cos(diff));
+ if(feature==='film'){
+   const focus=d<.075&&pause;
+   walk.yaw+=clamp(turn*(1-Math.exp(-dt*4)),-dt*1.62,dt*1.62);
+   walk.pitch+=((focus?-.094:-.022)-walk.pitch)*(1-Math.exp(-dt*2));
+   walk.magnification+=((focus?1.035:.865)-walk.magnification)*(1-Math.exp(-dt*1.25))
+ }else walk.yaw+=clamp(turn,-dt*2.55,dt*2.55);
  if(d<.075){
    if(pause){
      if(!tour.wait){
        tour.wait=t+(v.fair?4.5:3.65);
-       if(t>=captionEnd)announce(v.fair?fairStops[v.fair]+' · 点一下集福':stops[v.stop].title+' · '+['桥边听爆竹','长街挂彩灯','点莲花灯集福','梅下点灯'][v.stop])
+       if(t>=captionEnd)announce(v.street?streetScenes[v.street]:v.fair?fairStops[v.fair]+' · 点一下集福':stops[v.stop].title+' · '+['桥边听爆竹','长街挂彩灯','点莲花灯集福','梅下点灯'][v.stop])
      }
      if(t<tour.wait)return
    }
@@ -265,10 +271,11 @@ function renderWalk(dt){
    const x=mod(f.p.x*.54+walk.yaw/TAU,1)*w,y=(f.p.y*.57+.37+walk.pitch*.42)*h;
    ball(x,y,1.1+.54*sin(t+f.phase),'#fff0c4')
  }
+ nightSky();
  const unit=min(w,h)/946;
  c.save();c.translate(w/2,h/2);c.scale(unit,unit);
  for(let i=0;i<3;i++)burst([-265,240,30][i]*w/946/unit,[-260,-255,-300][i]*h/946/unit,mod(t+i*2,6),139,'#ffb355');
- for(const a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
+ if(feature!=='gala')for(const a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
  c.restore();seen.length=0;
  island.render(c,t,0,1,t-lampAt,t-petAt,max(view.width,view.height),seen,0,walk);
  c.save();c.translate(w/2,h/2);c.scale(w/865,h/865);ring.rotation.y=-walk.yaw;ring.updateMatrixWorld();snow();c.restore();
