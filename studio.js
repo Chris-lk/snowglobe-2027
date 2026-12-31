@@ -1,9 +1,9 @@
 'use strict';
 const filmWish=$('#filmWish'),studio=$('#studio'),direction=$('#direction');
-let feature='',began=0,wishWords='',showTimer,postFrame=null,verse=0,former=null;
+let feature='',began=0,wishWords='',showTimer,postFrame=null,verse=0,checkpoint=null;
 function openSheet(id,title){
- clearInput();
- for(const s of ['paper','wishForm'])$('#'+s).hidden=id!==s;
+ if(id!=='filmChoice')clearInput();
+ for(const s of ['paper','wishForm','filmChoice'])$('#'+s).hidden=id!==s;
  $('#studioTitle').textContent=title;
  if(!studio.open)studio.showModal();studio.scrollTop=0
 }
@@ -18,24 +18,52 @@ function cleanMode(mode){
    clearTimeout(showTimer);showTimer=setTimeout(()=>direction.hidden=true,2700)
  }
 }
+function filmMenu(){
+ const paused=feature==='film';
+ $('#filmNote').textContent=paused?'可以接着看，也可以留在这里自己逛。':'要从上次停下的地方接着看吗？';
+ $('#otherFilm').textContent=paused?'留在这里逛逛':'从头看';
+ openSheet('filmChoice',paused?'巡游已暂停':'继续上次的巡游？')
+}
+$('#resumeFilm').onclick=()=>{
+ studio.close();
+ if(feature==='film')return;
+ const saved=checkpoint;
+ startActivity('film',true);
+ const dt=t-saved.time;
+ Object.assign(walk,saved.walk);
+ tour=saved.tour;began=saved.began+dt;
+ for(const key of ['bridge','arrived','wait'])if(tour[key]!=null&&(key!=='wait'||tour.wait))tour[key]+=dt;
+ shots=saved.shots;
+ for(const shot of shots){shot.start+=dt;if(shot.at!=null)shot.at+=dt}
+ skyTrack=saved.track;
+ if(skyTrack){skyTrack.start+=dt;skyTrack.hold+=dt}
+ const host=island.locals.find(v=>v.job==='crackers');
+ host.lit=saved.lit+dt;host.launchAt=saved.launchAt+dt;
+ filmWish.disabled=saved.sent;filmWish.textContent=saved.label;
+ direction.hidden=true
+};
+$('#otherFilm').onclick=()=>{
+ studio.close();
+ if(feature==='film')leaveShow();
+ else startActivity('film',true)
+};
 function leaveShow(){
  if(!feature)return;
  $('#ritual').hidden=true;
- const exit=feature;feature='';clearInput();direction.hidden=true;
+ const exit=feature,track=skyTrack;feature='';clearInput();direction.hidden=true;
  document.body.classList.remove('immersive');
  if(exit==='film'){
    filmWish.hidden=true;
    const host=island.locals.find(v=>v.job==='crackers');
+   checkpoint=tour?{tour,time:t,began,walk:{...walk,pos:walk.pos.clone()},shots,track,lit:host.lit,launchAt:host.launchAt,sent:filmWish.disabled,label:filmWish.textContent}:null;
    host.lit=host.launchAt=-100;
-   shots=[];setStreetLights(former.lights);snowAt=former.snowAt;
-   endTour();mode(former.walking);
-   Object.assign(walk,former.walk);
-   if(walking){setFree(walk.free,walk.view);walk.pos.copy(former.walk.pos);walk.pitch=former.walk.pitch}
-   angle=former.angle;target=former.target;zoom=former.zoom;elevation=former.elevation;former=null
+   shots=[];endTour();walk.stride=0;until=captionEnd=-1;
+   announce(checkpoint?'已停在这里，点「看巡游」可接着看':'巡游结束，可以在这里自由走动')
  }
  wishWords='';lastTouch=t;fit()
 }
-function startActivity(id){
+function startActivity(id,confirmed=false){
+ if(id==='film'&&checkpoint&&!confirmed){filmMenu();return}
  if(id==='gala'){
    if(!walking)enterTown();
    const master=island.locals.find(v=>v.job==='crackers');
@@ -64,7 +92,7 @@ function startActivity(id){
  cleanMode(id);
  if(id==='film'){
    filmWish.disabled=false;filmWish.textContent=mailEnabled?'给长往留言':'写下心愿';
-   former={lights:Number.isFinite(lampAt),snowAt,walking,walk:{...walk,pos:walk.pos.clone()},angle,target,zoom,elevation};
+   checkpoint=null;
    mode(true);setFree(false);visit(0,false);tourButton.click();
    soundReady();shots=[];petAt=t;
    const host=island.locals.find(v=>v.job==='crackers');
@@ -72,7 +100,7 @@ function startActivity(id){
    setStreetLights(true);
    if(tour)tour.bridge=t;
    walk.pitch=-.145;
-   direction.textContent='自动游览全镇，轻点画面退出';direction.hidden=false;
+   direction.textContent='轻点画面暂停，可原地退出';direction.hidden=false;
    clearTimeout(showTimer);showTimer=setTimeout(()=>direction.hidden=true,2900)
  }else if(ritualActive())beginRitual()
 }
@@ -132,11 +160,11 @@ $('#wishForm').onsubmit=async e=>{
 };
 addEventListener('keydown',e=>{
  if(studio.open)return;
- if(e.key==='Escape'&&feature){e.preventDefault();e.stopImmediatePropagation();leaveShow()}
+ if(e.key==='Escape'&&feature){e.preventDefault();e.stopImmediatePropagation();if(feature==='film')filmMenu();else leaveShow()}
  else if(feature&&!ritualActive()&&feature!=='photo'&&e.key!=='Tab'){e.stopImmediatePropagation()}
 },true);
 view.addEventListener('pointerdown',e=>{
- if(feature&&feature!=='photo'){e.stopImmediatePropagation();if(ritualActive())ritualDown(e);else leaveShow()}
+ if(feature&&feature!=='photo'){e.stopImmediatePropagation();if(ritualActive())ritualDown(e);else filmMenu()}
 },true);
 function captureCard(){
  const snap=document.createElement('canvas');snap.width=view.width;snap.height=view.height;

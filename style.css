@@ -151,6 +151,7 @@ dialog p{font-size:14px;line-height:1.6}
 }
 .opening #festival,.immersive #festival,.immersive nav,.immersive #cameraBar,.immersive #walkUI{display:none}
 #studio{max-height:92dvh;padding:22px 20px}
+#filmChoice button{display:block!important;min-width:155px;margin:12px auto!important;padding:10px 16px;border-radius:24px;border:1px solid #eec48299;font-size:15px}
 #studio h2{font-size:23px;margin:0 0 18px}
 .dismiss{position:absolute;top:6px;right:8px;width:44px;height:44px;font-size:25px}
 

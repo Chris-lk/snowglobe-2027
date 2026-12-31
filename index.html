@@ -163,6 +163,7 @@ dialog p{font-size:14px;line-height:1.6}
 }
 .opening #festival,.immersive #festival,.immersive nav,.immersive #cameraBar,.immersive #walkUI{display:none}
 #studio{max-height:92dvh;padding:22px 20px}
+#filmChoice button{display:block!important;min-width:155px;margin:12px auto!important;padding:10px 16px;border-radius:24px;border:1px solid #eec48299;font-size:15px}
 #studio h2{font-size:23px;margin:0 0 18px}
 .dismiss{position:absolute;top:6px;right:8px;width:44px;height:44px;font-size:25px}
 
@@ -773,6 +774,11 @@ animate();light(360,376)
 <dialog id="studio" aria-labelledby="studioTitle">
 <button class="dismiss" aria-label="关闭">×</button>
 <h2 id="studioTitle">新春游园</h2>
+<section id="filmChoice" hidden>
+<p id="filmNote"></p>
+<button id="resumeFilm" class="gilt">继续巡游</button>
+<button id="otherFilm"></button>
+</section>
 <form id="wishForm" hidden>
 <label for="wishWords" id="privacy">愿望只在此页显示，不会上传</label>
 <textarea id="wishWords" maxlength="32" placeholder="愿新年，胜旧年" rows="3"></textarea>
@@ -1006,7 +1012,7 @@ glow(88,-158,0,9,8,8,0xf7a22b);
 }
 return {head,body,arm,hand}
 }
-</script><script>townProgress(57,"正在加载 3D 引擎")</script>
+</script><script>townProgress(56,"正在加载 3D 引擎")</script>
 <script>'use strict';
 // Small rigid assemblies share pivots across the tabletop and street models.
 function makeKeepsakes({T,group,plush,orb,cyl,beam,part,coneGeo,batch,box}){
@@ -2207,7 +2213,7 @@ actor.rotation.y=.1*sin(time*1.4+i);
 })
 }}
 }
-</script><script>townProgress(60,"正在加载人物和街景")</script>
+</script><script>townProgress(59,"正在加载 3D 引擎")</script>
 <script>'use strict';
 // All coordinates are local to a single turntable. +Z faces the visitor at zero degrees.
 function makeTown(T) {
@@ -3142,7 +3148,7 @@ $('#how').textContent=walking?'逛小镇':'新春游园';
 $('#playTips').innerText=(walking?
 '想自己走？用摇杆或 WASD 移动，拖动转头。点居民，看他们挥手拜年。点灯笼后保持亮灯，再点熄灭。\n想沿街看？点自动逛街。每站停下后，点继续下一站，拨摇杆即可接手。\n点上方地名直达。找汤圆铺、春联铺、金龙、醒狮和莲花灯，集齐五福。':
 '点下方「进入水晶球」，到桥边找小羊。也可以先选地名，从喜欢的街区出发。')+
-'\n看巡游 · 自动看全镇的表演，轻点画面退出。\n放烟花 · 看她点火，等镜头抬起后，连续点天空就能放更多烟花。\n放爆竹 · 到桥边看居民点火，也能直接点红鞭炮。\n许愿灯 · 写下心愿，点灯，再上滑放飞。在线勾选留言板可私信长往。\n拍照 · 拖动取景，轻点画面拍下照片。点明信片可以保存带祝福的贺卡。';
+'\n看巡游 · 轻点画面暂停，可留在原地逛逛。再点「看巡游」可接着看。冰湖放灯时可给长往留言。\n放烟花 · 看她点火，等镜头抬起后，连续点天空就能放更多烟花。\n放爆竹 · 到桥边看居民点火，也能直接点红鞭炮。\n许愿灯 · 写下心愿，点灯，再上滑放飞。在线勾选留言板可私信长往。\n拍照 · 拖动取景，轻点画面拍下照片。点明信片可以保存带祝福的贺卡。';
 $('#dots').style.display=walking?'none':'grid';
 dialog.showModal();dialog.scrollTop=0
 };
@@ -3965,10 +3971,10 @@ island.renderCeremony({scale,floor,lit,rise})
 </script><script>townProgress(84,"正在准备场景")</script>
 <script>'use strict';
 const filmWish=$('#filmWish'),studio=$('#studio'),direction=$('#direction');
-let feature='',began=0,wishWords='',showTimer,postFrame=null,verse=0,former=null;
+let feature='',began=0,wishWords='',showTimer,postFrame=null,verse=0,checkpoint=null;
 function openSheet(id,title){
-clearInput();
-for(const s of ['paper','wishForm'])$('#'+s).hidden=id!==s;
+if(id!=='filmChoice')clearInput();
+for(const s of ['paper','wishForm','filmChoice'])$('#'+s).hidden=id!==s;
 $('#studioTitle').textContent=title;
 if(!studio.open)studio.showModal();studio.scrollTop=0
 }
@@ -3983,24 +3989,52 @@ direction.textContent='拖动调整画面，轻点屏幕拍照';direction.hidden
 clearTimeout(showTimer);showTimer=setTimeout(()=>direction.hidden=true,2700)
 }
 }
+function filmMenu(){
+const paused=feature==='film';
+$('#filmNote').textContent=paused?'可以接着看，也可以留在这里自己逛。':'要从上次停下的地方接着看吗？';
+$('#otherFilm').textContent=paused?'留在这里逛逛':'从头看';
+openSheet('filmChoice',paused?'巡游已暂停':'继续上次的巡游？')
+}
+$('#resumeFilm').onclick=()=>{
+studio.close();
+if(feature==='film')return;
+const saved=checkpoint;
+startActivity('film',true);
+const dt=t-saved.time;
+Object.assign(walk,saved.walk);
+tour=saved.tour;began=saved.began+dt;
+for(const key of ['bridge','arrived','wait'])if(tour[key]!=null&&(key!=='wait'||tour.wait))tour[key]+=dt;
+shots=saved.shots;
+for(const shot of shots){shot.start+=dt;if(shot.at!=null)shot.at+=dt}
+skyTrack=saved.track;
+if(skyTrack){skyTrack.start+=dt;skyTrack.hold+=dt}
+const host=island.locals.find(v=>v.job==='crackers');
+host.lit=saved.lit+dt;host.launchAt=saved.launchAt+dt;
+filmWish.disabled=saved.sent;filmWish.textContent=saved.label;
+direction.hidden=true
+};
+$('#otherFilm').onclick=()=>{
+studio.close();
+if(feature==='film')leaveShow();
+else startActivity('film',true)
+};
 function leaveShow(){
 if(!feature)return;
 $('#ritual').hidden=true;
-const exit=feature;feature='';clearInput();direction.hidden=true;
+const exit=feature,track=skyTrack;feature='';clearInput();direction.hidden=true;
 document.body.classList.remove('immersive');
 if(exit==='film'){
 filmWish.hidden=true;
 const host=island.locals.find(v=>v.job==='crackers');
+checkpoint=tour?{tour,time:t,began,walk:{...walk,pos:walk.pos.clone()},shots,track,lit:host.lit,launchAt:host.launchAt,sent:filmWish.disabled,label:filmWish.textContent}:null;
 host.lit=host.launchAt=-100;
-shots=[];setStreetLights(former.lights);snowAt=former.snowAt;
-endTour();mode(former.walking);
-Object.assign(walk,former.walk);
-if(walking){setFree(walk.free,walk.view);walk.pos.copy(former.walk.pos);walk.pitch=former.walk.pitch}
-angle=former.angle;target=former.target;zoom=former.zoom;elevation=former.elevation;former=null
+shots=[];endTour();walk.stride=0;until=captionEnd=-1;
+announce(checkpoint?'已停在这里，点「看巡游」可接着看':'巡游结束，可以在这里自由走动')
 }
 wishWords='';lastTouch=t;fit()
 }
-function startActivity(id){
+function startActivity(id,confirmed=false){
+if(id==='film'&&checkpoint&&!confirmed){filmMenu();return}
 if(id==='gala'){
 if(!walking)enterTown();
 const master=island.locals.find(v=>v.job==='crackers');
@@ -4029,7 +4063,7 @@ openSheet('wishForm',mailEnabled?'许愿灯 · 私密留言板':'新年心愿');
 cleanMode(id);
 if(id==='film'){
 filmWish.disabled=false;filmWish.textContent=mailEnabled?'给长往留言':'写下心愿';
-former={lights:Number.isFinite(lampAt),snowAt,walking,walk:{...walk,pos:walk.pos.clone()},angle,target,zoom,elevation};
+checkpoint=null;
 mode(true);setFree(false);visit(0,false);tourButton.click();
 soundReady();shots=[];petAt=t;
 const host=island.locals.find(v=>v.job==='crackers');
@@ -4037,7 +4071,7 @@ host.lit=host.launchAt=-100;
 setStreetLights(true);
 if(tour)tour.bridge=t;
 walk.pitch=-.145;
-direction.textContent='自动游览全镇，轻点画面退出';direction.hidden=false;
+direction.textContent='轻点画面暂停，可原地退出';direction.hidden=false;
 clearTimeout(showTimer);showTimer=setTimeout(()=>direction.hidden=true,2900)
 }else if(ritualActive())beginRitual()
 }
@@ -4097,11 +4131,11 @@ if(share)cue.textContent='私信已送达 · 点亮心愿灯'
 };
 addEventListener('keydown',e=>{
 if(studio.open)return;
-if(e.key==='Escape'&&feature){e.preventDefault();e.stopImmediatePropagation();leaveShow()}
+if(e.key==='Escape'&&feature){e.preventDefault();e.stopImmediatePropagation();if(feature==='film')filmMenu();else leaveShow()}
 else if(feature&&!ritualActive()&&feature!=='photo'&&e.key!=='Tab'){e.stopImmediatePropagation()}
 },true);
 view.addEventListener('pointerdown',e=>{
-if(feature&&feature!=='photo'){e.stopImmediatePropagation();if(ritualActive())ritualDown(e);else leaveShow()}
+if(feature&&feature!=='photo'){e.stopImmediatePropagation();if(ritualActive())ritualDown(e);else filmMenu()}
 },true);
 function captureCard(){
 const snap=document.createElement('canvas');snap.width=view.width;snap.height=view.height;

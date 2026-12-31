@@ -108,6 +108,11 @@ window.townProgress=(function(){
 <dialog id="studio" aria-labelledby="studioTitle">
 <button class="dismiss" aria-label="关闭">×</button>
 <h2 id="studioTitle">新春游园</h2>
+<section id="filmChoice" hidden>
+<p id="filmNote"></p>
+<button id="resumeFilm" class="gilt">继续巡游</button>
+<button id="otherFilm"></button>
+</section>
 <form id="wishForm" hidden>
 <label for="wishWords" id="privacy">愿望只在此页显示，不会上传</label>
 <textarea id="wishWords" maxlength="32" placeholder="愿新年，胜旧年" rows="3"></textarea>
