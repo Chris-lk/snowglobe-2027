@@ -45,14 +45,21 @@ function makeTown(T) {
    root.traverse(o=>{
      if(!o.isMesh)return;
      const xyz=o.matrixWorld.elements;
-     const tile=compactGPU?7:10;
+     const tile=4;
      const sector=partition?Math.floor(xyz[12]/tile)+','+Math.floor(xyz[14]/tile):'';
      const key=o.geometry.uuid+o.material.uuid+sector;
      if(!buckets.has(key))buckets.set(key,[]);
      buckets.get(key).push(o)
    });
    root.clear();
+   const surfaces=new Map();
    buckets.forEach(list=>{
+     if(partition){
+       const key=list[0].geometry.uuid+list[0].material.uuid;
+       if(!surfaces.has(key))surfaces.set(key,[]);
+       surfaces.get(key).push(list);
+       return
+     }
      // Three r128 checks geometry bounds, so each rigid batch needs its own
      // local volume. Keep the vertex/index buffers shared between batches.
      const base=list[0].geometry,geo=new T.BufferGeometry();
@@ -66,9 +73,60 @@ function makeTown(T) {
        bounds.union(box.copy(base.boundingBox).applyMatrix4(matrix))
      });
      geo.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
-     n.frustumCulled=!partition;n.matrixAutoUpdate=false;root.add(n);
-     if(partition){n.receiveShadow=true;blocks.push([n,bounds.applyMatrix4(root.matrixWorld)])}
-   })
+     n.frustumCulled=true;n.matrixAutoUpdate=false;root.add(n);
+   });
+   // Group static tiles by material and geometry. A camera move only
+   // repacks a surface when its visible set of tiles actually changes.
+   for(const tiles of surfaces.values()){
+     const first=tiles[0][0],base=first.geometry;
+     if(!base.boundingBox)base.computeBoundingBox();
+     const mesh=new T.InstancedMesh(base,first.material,tiles.reduce((n,a)=>n+a.length,0));
+     mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
+     root.add(mesh);
+     let offset=0;
+     const matrix=new T.Matrix4(),box=new T.Box3(),paint=new T.Color();
+     const cells=tiles.map(tile=>{
+       const bounds=new T.Box3(),start=offset;
+       for(const o of tile){
+         bounds.union(box.copy(base.boundingBox).applyMatrix4(o.matrixWorld));
+         mesh.setMatrixAt(offset,matrix.multiplyMatrices(inv,o.matrixWorld));
+         mesh.setColorAt(offset++,paint.set(o.userData.paint))
+       }
+       return {bounds,start,end:offset,visible:true}
+     });
+     const matrices=mesh.instanceMatrix.array.slice(),colors=mesh.instanceColor.array.slice();
+     for(const cell of cells){
+       cell.m=matrices.subarray(cell.start*16,cell.end*16);
+       cell.c=colors.subarray(cell.start*3,cell.end*3)
+     }
+     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+     mesh.instanceColor.setUsage(T.DynamicDrawUsage);
+     blocks.push({mesh,cells})
+   }
+ }
+ const lastProjection=new T.Matrix4();
+ function updateTiles(){
+   if(lastProjection.equals(projection))return;
+   lastProjection.copy(projection);
+   for(const {mesh,cells} of blocks){
+     let start=-1,count=0;
+     for(const cell of cells){
+       const visible=frustum.intersectsBox(cell.bounds);
+       if(visible!==cell.visible){if(start===-1)start=count;cell.visible=visible}
+       if(!visible)continue;
+       if(start!==-1){
+         mesh.instanceMatrix.array.set(cell.m,count*16);
+         mesh.instanceColor.array.set(cell.c,count*3)
+       }
+       count+=cell.end-cell.start
+     }
+     mesh.visible=count>0;mesh.count=count;
+     if(start!==-1&&count>start){
+       mesh.instanceMatrix.updateRange.offset=start*16;mesh.instanceMatrix.updateRange.count=(count-start)*16;
+       mesh.instanceColor.updateRange.offset=start*3;mesh.instanceColor.updateRange.count=(count-start)*3;
+       mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true
+     }
+   }
  }
  const details=group(town),markers=[],lanterns=[],glows=[],scenery=[];
  const dot=document.createElement('canvas');dot.width=dot.height=64;
@@ -619,7 +677,7 @@ function makeTown(T) {
    {
      camera.updateMatrixWorld();
      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-     for(const [mesh,bounds] of blocks)mesh.visible=frustum.intersectsBox(bounds)
+     updateTiles()
    }
    const center=walk?walk.pos:focus;
    sun.target.position.set(center.x,0,center.z);

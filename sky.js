@@ -84,6 +84,7 @@ function fire(x,y,r,start,color,shape=0){
  let old=max(0,age-.058-.05*age);
  haze(x,y,r*(.6+age*.3),color,.42*fade/(1+age*3));
  let base=ctx.globalAlpha*fade;
+ const length=r*(1-Math.exp(-old*2.1));
  const count=floor((shape===1?144:218)/sqrt(stride));
  for(let i=0;i<count;i++){
    let [a,b,c,d,e]=dust[i+floor(start*73)%2400];
@@ -91,7 +92,6 @@ function fire(x,y,r,start,color,shape=0){
    let dx=cos(u)*s,dy=sin(u)*s;
    if(shape===2){dx=pow(sin(u),3)*s;dy=(-13*cos(u)+5*cos(2*u)+2*cos(3*u)+cos(4*u))*s/16}
    let xx=x+dx*radius,yy=y+dy*radius+gravity;
-   let length=r*(1-Math.exp(-old*2.1));
    ctx.globalAlpha=base*(.46+.54*sin(5*age+e*13)**2);
    line(xx,yy,x+dx*length,y+dy*length+old*old*r*.106,i%6?color:ivory,F*(.7+1.4*c));
    ctx.fillStyle=ivory;ctx.fillRect(xx,yy,F*1.6,F*1.6);
@@ -172,5 +172,6 @@ const draw=(p,w,h,time,alpha)=>{
  zodiac(y,wide?min(W*.206,H*.364):min(W*.394,H*.262));
  p.save();p.globalAlpha=alpha;p.drawImage(plate,0,0,w,h);p.restore()
 }
+ draw.release=()=>{plate.width=plate.height=1};
  draw.lamb=lambArt;return draw
 })();

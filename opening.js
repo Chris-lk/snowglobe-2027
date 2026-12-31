@@ -124,7 +124,8 @@ const opening=(()=>{
    else if(active&&reduced.matches)render(performance.now())
  }
  function finish(){
-   active=false;cancelAnimationFrame(frame);card.hidden=true;document.body.classList.remove('opening');
+   active=false;cancelAnimationFrame(frame);card.hidden=true;
+   canvas.width=canvas.height=1;newYearSky.release();document.body.classList.remove('opening');
    document.dispatchEvent(new Event('open-globe'))
  }
  skip.onclick=()=>loaded?finish():waitOnCard();

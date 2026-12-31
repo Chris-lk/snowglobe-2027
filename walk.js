@@ -119,19 +119,20 @@ function canStep(x,y,z){
  if(walk.free)return true;
  for(const v of island.locals){
    const pos=v.root.matrixWorld.elements;
-   const d=Math.hypot(x-pos[12],z-pos[14]);
-   if(d<.48&&d<Math.hypot(walk.pos.x-pos[12],walk.pos.z-pos[14]))return false
+   const d=(x-pos[12])**2+(z-pos[14])**2;
+   if(d<.48**2&&d<(walk.pos.x-pos[12])**2+(walk.pos.z-pos[14])**2)return false
  }
  return true
 }
 function moveWalk(side,forward,rise){
  if(!walk.free)rise=0;
+ if(!side&&!forward&&!rise)return;
  const p=walk.pos,sx=sin(walk.yaw),cx=cos(walk.yaw);
  const dx=side*cx-forward*sx,dz=-side*sx-forward*cx,n=max(1,Math.ceil(Math.hypot(dx,dz,rise)/.062));
  for(let i=0;i<n;i++){
-   if(canStep(p.x+dx/n,p.y,p.z))p.x+=dx/n;
-   if(canStep(p.x,p.y,p.z+dz/n))p.z+=dz/n;
-   if(allowed(p.x,p.y+rise/n,p.z))p.y+=rise/n
+   if(dx&&canStep(p.x+dx/n,p.y,p.z))p.x+=dx/n;
+   if(dz&&canStep(p.x,p.y,p.z+dz/n))p.z+=dz/n;
+   if(rise&&allowed(p.x,p.y+rise/n,p.z))p.y+=rise/n
  }
 }
 function walkTap(x,y,hold){
@@ -167,7 +168,10 @@ let tour=null;
 function endTour(){
  tour=null;tourButton.textContent='自动逛街';tourButton.setAttribute('aria-pressed','false')
 }
+let mapX,mapZ,mapYaw,mapVisits;
 function circuitMap(){
+ if(feature==='film'||(walk.pos.x===mapX&&walk.pos.z===mapZ&&walk.yaw===mapYaw&&visited.size===mapVisits))return;
+ mapX=walk.pos.x;mapZ=walk.pos.z;mapYaw=walk.yaw;mapVisits=visited.size;
  const p=mapPen,k=3.5;
  p.clearRect(0,0,208,208);p.save();p.translate(104,104);
  p.lineWidth=5;p.strokeStyle='#eda652';p.beginPath();p.arc(0,0,promenadeRadius*k,0,TAU);p.stroke();
@@ -357,11 +361,14 @@ function renderWalk(dt){
  const sky=c.createLinearGradient(0,0,0,h);
  sky.addColorStop(0,'#031126');sky.addColorStop(.55,'#174465');sky.addColorStop(1,'#f58a50');
  c.fillStyle=sky;c.fillRect(0,0,w,h);
+ c.fillStyle='#fff0c4';c.beginPath();
  for(let k=0;k<340;k++){
    const f=flakes[k];
    const x=mod(f.p.x*.54+walk.yaw/TAU,1)*w,y=(f.p.y*.57+.37+walk.pitch*.42)*h;
-   ball(x,y,1.1+.54*sin(t+f.phase),'#fff0c4')
+   const r=1.1+.54*sin(t+f.phase);if(y< -r||y>h+r)continue;
+   c.moveTo(x+r,y);c.arc(x,y,r,0,TAU)
  }
+ c.fill();
  nightSky();
  const unit=min(w,h)/946;
  c.save();c.translate(w/2,h/2);c.scale(unit,unit);
@@ -369,7 +376,7 @@ function renderWalk(dt){
  for(const a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
  c.restore();seen.length=0;
  island.render(c,t,0,1,t-lampAt,t-petAt,max(view.width,view.height),seen,0,walk);
- c.save();c.translate(w/2,h/2);c.scale(w/865,h/865);ring.rotation.y=-walk.yaw;ring.updateMatrixWorld();snow();c.restore();
+ c.save();c.translate(w/2,h/2);c.scale(w/865,h/865);snow(walk.yaw);c.restore();
  paintSkyShots();
  const near=stops.findIndex(({a,z},i)=>Math.hypot(walk.pos.x-(i?sin(a*step)*z:-.72),walk.pos.z-cos(a*step)*z)<5.75);
  if(nearby!==near){

@@ -47,10 +47,12 @@ let w,h,s,center,t=0,angle=0,target=0,zoom=1,busy=false,lastTouch=0,lampAt=Infin
 let seed=75;
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const flakes=Array.from({length:780},()=>({p:new THREE.Vector3(random()*2-1,random()*2-1,random()*2-1),phase:random()*TAU,r:random()*2.3+.65}));
-const ring=new THREE.Group();
-const pt=new THREE.Vector3();
-const observer=new THREE.PerspectiveCamera(32,1,.1,20);
-observer.position.z=3.25;observer.updateMatrixWorld();
+const snowFocus=474/Math.tan(16*PI/180);
+const burstPoints=new Float32Array(228);
+for(const f of flakes){
+ const len=.56+f.r*.17;
+ f.dx=cos(f.phase)*len;f.dy=sin(f.phase)*len
+}
 let seen=[],sparks=[];
 function ball(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
 function glow(x,y,r,col,a=1){
@@ -70,14 +72,14 @@ function toy(i,x,y,width){
  const h=width*608/373;
  c.drawImage(art.toys,x-width*.5,y-h*.5,width,h)
 }
-function snow(){
+function snow(yaw){
+ const cs=cos(yaw),sn=sin(yaw),fall=max(0,6-(t-snowAt))**2*12;
  c.save();let storm=clamp(1-(t-snowAt)/6);
  c.rotate(.08*sin(t*.4));
  for(let i=0;i<245+storm*530;i++){
-   let {p,phase,r}=flakes[i];pt.copy(p).applyMatrix4(ring.matrixWorld);
-   let q=3.25/(3.25-pt.z),depth=pt.z;
-   let x=pt.project(observer).x*474+sin(t*.8+phase)*(13+storm*88)*q;
-   let y=(mod(p.y*520+t*(28+13*r)+phase*20+max(0,6-(t-snowAt))**2*12,1040)-520);
+   const {p,phase,r}=flakes[i],depth=p.x*sn+p.z*cs,inv=1/(3.25-depth),q=3.25*inv;
+   const x=(p.x*cs-p.z*sn)*snowFocus*inv+sin(t*.8+phase)*(13+storm*88)*q;
+   const y=mod(p.y*520+t*(28+13*r)+phase*20+fall,1040)-520;
    if(x*x+y*y>209000)continue;
    c.globalAlpha=clamp(.56+.22*sin(t*2+phase)+.2*depth);ball(x,y,r*q,'#fff9e9')
  }
@@ -88,17 +90,24 @@ function burst(x,y,u,r,col){
  c.save();c.globalCompositeOperation='lighter';
  c.globalAlpha=clamp(1-u/2.45);
  glow(x,y,r*.92,col,.27);let a=1-Math.exp(-u*2.65);
+ c.strokeStyle=col;c.lineWidth=1.7;c.beginPath();
  for(let j=0;j<114;j++){
-   let k=flakes[j],v=k.phase,L=r*(.56+k.r*.17),p=cos(v)*L,q=sin(v)*L;
-   let xx=x+p*a,yy=y+q*a+26*u*u;
-   let b=max(0,u-.08-.08*k.r),f=1-Math.exp(-b*2.65);
-   c.strokeStyle=col;c.lineWidth=1.7;c.beginPath();c.moveTo(xx,yy);c.lineTo(x+p*f,y+q*f+26*b*b);c.stroke();
-   ball(xx,yy,.68+k.r*.34,'#fff3b7')
+   const k=flakes[j],p=k.dx*r,q=k.dy*r;
+   const xx=x+p*a,yy=y+q*a+26*u*u;
+   burstPoints[2*j]=xx;burstPoints[2*j+1]=yy;
+   const b=max(0,u-.08-.08*k.r),f=1-Math.exp(-b*2.65);
+   c.moveTo(xx,yy);c.lineTo(x+p*f,y+q*f+26*b*b)
  }
+ c.stroke();c.fillStyle='#fff3b7';c.beginPath();
+ for(let j=0;j<114;j++){
+   const px=burstPoints[2*j],py=burstPoints[2*j+1],size=.68+flakes[j].r*.34;
+   c.moveTo(px+size,py);c.arc(px,py,size,0,TAU)
+ }
+ c.fill();
  c.restore()
 }
 function paint(time,rot=angle,intro=0){
- t=time;angle=rot;ring.rotation.y=-angle;ring.updateMatrixWorld();
+ t=time;angle=rot;
  const wide=w>=1.1*h;
  const lens=s+intro*((wide?min(w*.44/941,h*.76/1108):h*.355/465)-s);
  const lensX=w*(.5+(wide?.224:0)*intro);
@@ -153,10 +162,12 @@ function paint(time,rot=angle,intro=0){
  const sky=c.createLinearGradient(0,-462,0,165);
  sky.addColorStop(0,'#021324');sky.addColorStop(.55,'#0d3849');sky.addColorStop(1,'#f39959');
  c.fillStyle=sky;c.fillRect(-470,-470,940,940);
+ c.fillStyle='#fff4cf';c.beginPath();
  for(let i=0;i<315;i++){
    let p=flakes[i],x=mod(500*p.p.x+angle*940/TAU+470,940)-470;
-   ball(x,p.p.y*434,1.2+.67*sin(t+p.phase),'#fff4cf')
+   const y=p.p.y*434,r=1.2+.67*sin(t+p.phase);c.moveTo(x+r,y);c.arc(x,y,r,0,TAU)
  }
+ c.fill();
  for(let i=0;i<3;i++)burst([-123,160,20][i],[-306,-262,-312][i],mod(t+ [.29,.04,3.1][i],6.3),[111,85,87][i],['#ffaf4f','#ff9f50','#ff6650'][i]);
  if(intro>0){
    for(const [x,y,r,at] of [[-202,-198,109,1.4],[196,-246,125,2.93],[-117,-302,143,3.38],[76,-336,91,4.04],[-211,-215,84,4.8],[178,-225,100,5.44],[-63,-321,112,7.12]]){
@@ -167,7 +178,7 @@ function paint(time,rot=angle,intro=0){
 
  const renderScale=opening.active?max(s,wide?min(w*.44/941,h*.76/1108):h*.355/465):s;
  island.render(c,t,angle,zoom,t-lampAt,t-petAt,view.width*946*renderScale/w,seen,elevation-intro*(wide?.025:.105),null,place,walk);
-  snow();c.restore();
+  snow(angle);c.restore();
  let rim=c.createRadialGradient(0,0,340,0,0,459);
  rim.addColorStop(0,'#ffe3c100');rim.addColorStop(.62,'#fff5dd10');rim.addColorStop(.86,'#ffe1ad56');rim.addColorStop(1,'#ffefdfb5');
  c.save();c.beginPath();c.ellipse(0,-2,448,454,0,0,TAU);c.clip();c.fillStyle=rim;c.fillRect(-460,-460,920,851);
