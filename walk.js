@@ -11,8 +11,8 @@ function mode(value){
  endTour();
  walking=value;captionEnd=-1;clearInput();lastTouch=t;target=angle;
  $('#walkUI').hidden=!value;$('#guide').hidden=value;
- if(!value)fit();
  $('#enter').hidden=value;$('#reset').hidden=!value;
+ if(!value)fit();
  view.ariaLabel=value?'摇杆或 WASD 移动，拖动转头，点居民拜年，右下角切换视角':'转动水晶球，点击小羊和灯笼互动';
  sparks.length=0
 }
@@ -30,13 +30,18 @@ function setFree(free,viewMode=free?'free':'first'){
 }
 perspective.onclick=e=>{
  const v=e.target.dataset.view;if(!v)return;
- setFree(v==='free',v);walk.magnification=1
+ const active=v==='free'?null:tour;
+ setFree(v==='free',v);walk.magnification=1;
+ if(active){
+   tour=active;tourButton.setAttribute('aria-pressed','true');
+   tourButton.textContent=tour.held?'继续下一站':'停止逛街'
+ }
 };
 function enterTown(){
  if(!island)return;
  mode(true);setFree(false);walk.yaw=angle;walk.pitch=-.082;walk.magnification=1;walk.greetAt=-100;
  visit(place,false);
- announce(matchMedia('(pointer:coarse)').matches?'拖动看四周，摇杆移动':'拖动看四周，WASD 移动')
+ announce('点夜空放烟花 · 点居民拜年')
 }
 const travel=Array.from(document.querySelectorAll('#travel button')),greeting=$('#greet');
 let nearby=-1;
@@ -127,9 +132,10 @@ function moveWalk(side,forward,rise){
  }
 }
 function walkTap(x,y,hold){
+
  const targets=seen.slice().reverse();
  const distanceTo=a=>Math.hypot(x-a[0],y-a[1]);
- const hit=targets.find(a=>a[3]==='fair48'&&distanceTo(a)<Math.min(26,a[2]))||
+ const hit=targets.find(a=>a[3]==='lights'&&distanceTo(a)<min(33,a[2]))||targets.find(a=>a[3]==='fair48'&&distanceTo(a)<Math.min(26,a[2]))||
    targets.find(a=>distanceTo(a)<a[2]);
  if(hit&&hit[3].startsWith('fair'))touchFair(+hit[3].slice(4));
  else if(hit&&hit[3].startsWith('local'))helloLocal(+hit[3].slice(5));
@@ -142,8 +148,8 @@ function walkTap(x,y,hold){
 function helloLocal(i){
  walk.wave=t;
  const who=island.locals[i];if(who.shop){touchFair(who.shop);return}who.until=t+2.7;
- if(who.job==='lamp'||who.job==='hang')lampAt=t;
- if(who.job==='crackers')who.lit=t;
+ if(who.job==='lamp'||who.job==='hang')setStreetLights(true);
+ if(who.job==='crackers'){soundReady();who.lit=t;who.lastPop=0}
  wish(who.line)
 }
 // The outer circuit and the bridge approach share coordinates with the paved paths.
@@ -188,22 +194,29 @@ function joinCircuit(){
  const bridge=nearby===0,first=bridge?0:1;
  let index=first;
  if(!bridge)for(let i=2;i<itinerary.length;i++)if(dist(p,itinerary[i])<dist(p,itinerary[index]))index=i;
- const goal=itinerary[index],queue=[{x:p.x,z:p.z}],checked=new Set();
+ const route=[...itinerary.slice(index),...itinerary.slice(0,index+1)];
+ const path=findApproach(route[0]);
+ if(path)return [...path,...route]
+}
+function findApproach(goal){
+ const p=walk.pos,queue=[{x:p.x,z:p.z}],checked=new Set();
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const clear=(x,z)=>allowed(x,1.44,z)&&!island.locals.some(v=>{
    const m=v.root.matrixWorld.elements;return Math.hypot(x-m[12],z-m[14])<.52
  });
+ if(!clear(goal.x,goal.z)&&Math.hypot(goal.x-p.x,goal.z)<2.5)return;
  for(let n=0;n<queue.length;n++){
    const q=queue[n];
-   if(dist(q,goal)<.36){
+   if(dist(q,goal)<.25){
      const path=[];
      for(let v=q;v.prev;v=v.prev)path.push(v);
-     return [...path.reverse(),...itinerary.slice(index),...itinerary.slice(0,index+1)]
+     return path.reverse().map(({x,z})=>({x,z,via:true}))
    }
-   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
      const x=q.x+.32*dx,z=q.z+.32*dz,key=round(x*100)*10000+round(z*100);
      if(checked.has(key))continue;
      checked.add(key);
-     if(clear(x,z))queue.push({x,z,prev:q})
+     if(clear(x,z)&&clear((x+q.x)/2,(z+q.z)/2))queue.push({x,z,prev:q})
    }
  }
 }
@@ -244,7 +257,7 @@ function stroll(dt){
    facing+=Math.atan2(sin(a-facing),cos(a-facing))*blend*blend*(3-2*blend)
  }
  const diff=facing-walk.yaw,turn=Math.atan2(sin(diff),cos(diff));
- const limit=feature==='film'?.34:.37;
+ const limit=compactGPU?.275:feature==='film'?.32:.35;
  const desired=clamp(turn*1.27,-limit,limit);
  const rate=tour.rate=(tour.rate||0)+(desired-(tour.rate||0))*(1-Math.exp(-dt*5.5));
  walk.yaw+=rate*dt;
@@ -268,13 +281,38 @@ function stroll(dt){
    if(!tour.route.length){endTour();announce('环游一圈，四季平安')}
    return
  }
- if(abs(turn)>1.13)return;
- const speed=1.38*(pause?clamp(Math.sqrt(d/1.45),.23,1):1)*clamp(1.3-abs(turn),.25,1);
+ if(abs(turn)>1.13&&walk.view!=='follow'){
+   tour.pace=0;return
+ }
+ const speed=(compactGPU?1.12:walk.view==='follow'?1.22:1.38)*(pause?clamp(Math.sqrt(d/1.45),.23,1):1)*clamp(1.3-abs(turn),.25,1);
  tour.pace=(tour.pace||0)+(speed-(tour.pace||0))*(1-Math.exp(-dt*2.4));
  const stride=min(d,dt*tour.pace),x=p.x,z=p.z;
  moveWalk((dx*cos(walk.yaw)-dz*sin(walk.yaw))*stride/d,(-dx*sin(walk.yaw)-dz*cos(walk.yaw))*stride/d,0);
- tour.stuck=Math.hypot(x-p.x,z-p.z)<stride*.25?tour.stuck+dt:0;
- if(tour.stuck>1){endTour();announce('前面有人，挪几步再出发吧')}
+ const progress=d-Math.hypot(v.x-p.x,v.z-p.z);
+ tour.stuck=progress<stride*.32?tour.stuck+dt:0;
+ if(tour.stuck>.38){
+   tour.stuck=0;
+   const targetIndex=tour.route.findIndex(q=>!q.via);
+   const goal=tour.route[targetIndex];
+   if(!goal)return;
+   const detour=findApproach(goal);
+   if(detour?.length){
+     tour.route.splice(0,targetIndex,...detour)
+   }else if(goal.street||goal.fair||goal.stop!==undefined){
+     // Preserve the stop even when someone is standing on its exact mark.
+     if(Math.hypot(p.x-goal.x,p.z-goal.z)<.85){
+       tour.route.splice(0,targetIndex+1,{...goal,x:p.x,z:p.z})
+     }else{
+       for(let i=0;i<8;i++){
+         const mark={...goal,x:goal.x+.64*sin(i*PI/4),z:goal.z+.64*cos(i*PI/4)};
+         if(!canStep(mark.x,p.y,mark.z))continue;
+         const path=findApproach(mark);
+         if(path){tour.route.splice(0,targetIndex+1,...path,mark);break}
+       }
+     }
+   }else tour.route.splice(0,targetIndex+1);
+   tour.pace=0
+ }
 }
 pad.addEventListener('pointerdown',endTour);
 view.addEventListener('pointerdown',()=>{if(!tour?.wait)endTour()});
@@ -288,7 +326,7 @@ function renderWalk(dt){
  const startX=walk.pos.x,startZ=walk.pos.z;
  if(!dialog.open){
    const dx=sticks.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),dz=sticks.y+key('KeyW','ArrowUp')-key('KeyS','ArrowDown');
-   let d=dt*(walk.free?4.1:1.85)/max(1,Math.hypot(dx,dz));
+   let d=dt*(walk.free?(compactGPU?2.45:4.1):(compactGPU?1.48:1.85))/max(1,Math.hypot(dx,dz));
    if(dx||dz)endTour();
    if(tour)stroll(dt);
    else moveWalk(dx*d,dz*d,(sticks.up+key('KeyE')-key('KeyQ'))*dt*1.86)
@@ -296,6 +334,11 @@ function renderWalk(dt){
  const motion=Math.hypot(startX-walk.pos.x,startZ-walk.pos.z);
  walk.stride+=(Math.min(1,motion/Math.max(.001,1.55*dt))-walk.stride)*(1-Math.exp(-dt*12));
  walk.phase+=motion*5.3;
+ if(tour&&walk.view==='follow'){
+   const a=motion>.0001?Math.atan2(startX-walk.pos.x,startZ-walk.pos.z):walk.yaw;
+   const prev=tour.heading??walk.yaw;
+   tour.heading=prev+Math.atan2(sin(a-prev),cos(a-prev))*(1-Math.exp(-dt*6))
+ }
  const sky=c.createLinearGradient(0,0,0,h);
  sky.addColorStop(0,'#031126');sky.addColorStop(.55,'#174465');sky.addColorStop(1,'#f58a50');
  c.fillStyle=sky;c.fillRect(0,0,w,h);
@@ -308,10 +351,11 @@ function renderWalk(dt){
  const unit=min(w,h)/946;
  c.save();c.translate(w/2,h/2);c.scale(unit,unit);
  for(let i=0;i<3;i++)burst([-265,240,30][i]*w/946/unit,[-260,-255,-300][i]*h/946/unit,mod(t+i*2,6),139,'#ffb355');
- if(feature!=='gala')for(const a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
+ for(const a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
  c.restore();seen.length=0;
  island.render(c,t,0,1,t-lampAt,t-petAt,max(view.width,view.height),seen,0,walk);
  c.save();c.translate(w/2,h/2);c.scale(w/865,h/865);ring.rotation.y=-walk.yaw;ring.updateMatrixWorld();snow();c.restore();
+ paintSkyShots();
  const near=stops.findIndex(({a,z},i)=>Math.hypot(walk.pos.x-(i?sin(a*step)*z:-.72),walk.pos.z-cos(a*step)*z)<5.75);
  if(nearby!==near){
    nearby=near;travel.forEach((b,j)=>b.classList.toggle('here',j===near));
@@ -329,7 +373,7 @@ function renderWalk(dt){
  circuitMap();
  greeting.hidden=near<0||t<captionEnd;
  $('#caption').classList.toggle('wish',t<captionEnd&&t<until);
- const msg=t<until?custom:tour?.held?'已停靠 · 可转动视角或点居民':tour?'沿环路赏灯 · 拖动接手':(matchMedia('(pointer:coarse)').matches?'摇杆移动':'WASD 移动')+' · 拖动转头 · '+(walk.free?'自由升降':'点居民拜年');
+ const msg=t<until?custom:tour?.held?'已到站 · 点左侧「继续下一站」':tour?'沿环路赏灯 · 拖动接手':(matchMedia('(pointer:coarse)').matches?'摇杆移动':'WASD 移动')+' · 拖动转头 · '+(walk.free?'自由升降':'点居民拜年');
  if($('#caption').textContent!==msg)$('#caption').textContent=msg
 }
 ready.then(()=>{

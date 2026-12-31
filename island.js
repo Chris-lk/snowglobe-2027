@@ -399,7 +399,7 @@ function makeTown(T) {
    hero.visible=!w.free&&feature!=='film';
    if(!hero.visible)return;
    player.head.visible=follow;
-   hero.position.set(w.pos.x,.008,w.pos.z);hero.rotation.y=w.yaw+PI;
+   hero.position.set(w.pos.x,.008,w.pos.z);hero.rotation.y=(follow&&tour?tour.heading??w.yaw:w.yaw)+PI;
    hero.scale.setScalar(follow?1:1.04);
    player.body.scale.z=follow?1.13:.85;
    player.head.rotation.set(.03*sin(time*2),.068*sin(time),.031*beat);
@@ -431,16 +431,28 @@ function makeTown(T) {
      leg.position.y=.38+.06*Math.max(0,-side*cos(w.phase))*reach-.038*beat*beat
    });
    if(follow){
-     const pitch=Math.max(-1.02,Math.min(.15,w.pitch-.13)),d=2.86/Math.sqrt(w.magnification);
+     const pitch=Math.max(-1.02,Math.min(.15,w.pitch-.14));
+     const d=(tour?3.32:2.95)/Math.sqrt(w.magnification);
+     const dt=Math.max(0,Math.min(.08,time-(w.camAt??time)));w.camAt=time;
+     const offset=tour?.held ? .57 : 0;
+     w.shoulder=(w.shoulder||0)+(offset-(w.shoulder||0))*(1-Math.exp(-dt*2.6));
+     const dx=sin(w.yaw),dz=cos(w.yaw);
      let r=d;
-     for(let s=.17;s<=d;s+=.12){
-       const x=w.pos.x+s*sin(w.yaw),z=w.pos.z+s*cos(w.yaw);
-       if(!allowed(x,1.98-s*Math.tan(pitch),z)){r=Math.max(.72,s-.14);break}
+     for(let s=.18;s<=d;s+=.1){
+       const x=w.pos.x+s*dx+w.shoulder*dz,z=w.pos.z+s*dz-w.shoulder*dx;
+       if(!allowed(x,2.12-s*Math.tan(pitch),z)||outskirts.locals.some(v=>{
+         const m=v.root.matrixWorld.elements;
+         return v.root.visible&&Math.hypot(m[12]-x,m[14]-z)<.51&&2.12-s*Math.tan(pitch)<1.93*v.root.scale.y
+       })){r=Math.max(.46,s-.18);break}
      }
-     camera.position.set(w.pos.x+r*sin(w.yaw),1.98-r*Math.tan(pitch),w.pos.z+r*cos(w.yaw));
-     camera.rotation.x=pitch-.16
+     w.boom=Math.min(r,(w.boom??r)+(r-(w.boom??r))*(1-Math.exp(-dt*3)));
+     r=w.boom;
+     const lift=Math.max(0,1-r/2.6);
+     camera.position.set(w.pos.x+r*dx+w.shoulder*dz,2.12-r*Math.tan(pitch)+.68*lift,w.pos.z+r*dz-w.shoulder*dx);
+     camera.rotation.x=pitch-.17-.48*lift;
+     camera.rotation.y+=Math.atan2(w.shoulder,r+2.4)
    }else{
-     camera.position.y+=.014*beat*beat+.004*sin(time*2);
+     // Keep the horizon level while the limbs move.
      const x=camera.position.x-.376*sin(w.yaw),z=camera.position.z-.376*cos(w.yaw);
      if(allowed(x,camera.position.y,z)){
        camera.position.x=x;camera.position.z=z
@@ -519,7 +531,7 @@ function makeTown(T) {
    camera.userData.map=!walk;camera.far=walk?60:155;
    if(walk){
      town.rotation.y=0;
-     camera.fov=aspect<1?80:60;camera.zoom=walk.magnification;
+     camera.fov=aspect<1?(walk.view==='follow'?74:70):60;camera.zoom=walk.magnification;
      camera.position.copy(walk.pos);
      camera.rotation.set(walk.pitch,walk.yaw,0,'YXZ');dress(time,walk)
    }else{
@@ -552,9 +564,9 @@ function makeTown(T) {
    eyes.forEach(o=>o.scale.y=Math.min(1,.09+Math.abs(time%3.5-1.4)*10));
    lanterns.forEach((o,i)=>o.rotation.z=.07*sin(time*1.7+i));
    glows.forEach(([o,k],i)=>{
-     const flicker=Math.max(0,Math.min(1,(lamp-i*.075)*4,(6-lamp)/2));o.material.opacity=k*(1+.21*sin(time*3+i)+flicker);o.scale.setScalar(1.26+1.57*flicker)
+     const flicker=Math.max(0,Math.min(1,(lamp-i*.04)*4));o.material.opacity=k*(1+.21*sin(time*3+i)+flicker);o.scale.setScalar(1.26+1.57*flicker)
    });
-   warm.intensity=.55+Math.max(0,Math.min(1,lamp*1.6,(7-lamp)*.5))*.87;
+   warm.intensity=.55+Math.max(0,Math.min(1,lamp*1.6))*.87;
    {
      camera.updateMatrixWorld();
      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -592,6 +604,12 @@ function makeTown(T) {
    });
    hits.push(...order.sort((a,b)=>b[4]-a[4]))
  }
- return {render,scene,camera,town,locals:outskirts.locals,walls:outskirts.walls}
+ let ceremony;
+ function renderCeremony(args){
+   if(!ceremony)ceremony=createCeremony({T,group,box,cyl,orb,beam,batch,renderer});
+   resolution=0;
+   ceremony(args)
+ }
+ return {render,renderCeremony,scene,camera,town,locals:outskirts.locals,walls:outskirts.walls}
 }
 

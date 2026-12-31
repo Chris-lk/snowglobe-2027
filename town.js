@@ -161,6 +161,14 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    }
  }
  ground.updateWorldMatrix(true,true);
+ const litGlass=new T.InstancedMesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:0xffb337}),bulbs.length);
+ const lampTransform=new T.Object3D();
+ bulbs.forEach((b,i)=>{
+   b.getWorldPosition(lampTransform.position);
+   lampTransform.scale.set(.246,.248,.246).multiplyScalar(b.scale.x);
+   lampTransform.updateMatrix();litGlass.setMatrixAt(i,lampTransform.matrix)
+ });
+ world.add(litGlass);
  for(const b of bulbs)markers.push([world,b.getWorldPosition(new T.Vector3()),'streetLamp',.22]);
  batch(ground,true);
  // Moving arms retain their own pivot. Character bodies share the same palette as the town.
@@ -189,14 +197,14 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
    locals.push(who);
    const elder=job==='family'&&(road===.75||road===5.25);
    const girl=elder?road===.75:job==='family'&&road===4.5||i%2===1;
-   const bunny=!elder&&girl&&i%6===3,cap=elder||bunny||(!girl&&i%4===0);
+   const bunny=job==='walk'&&girl&&i%6===3,cap=elder||bunny||(!girl&&i%4===0)||job==='family'&&road===1.5;
    const rig=silkToys(T,group,root,girl,{coat,elder,cap});
    Object.assign(who,rig,{elder,girl,blink:root.userData.fabric});
    const hat=group(rig.head);
    if(elder){
      const grey=0xbfb4b2;
-     plush(hat,grey,0,.175,-.035,.432,.234,.414);
-     for(let n=-7;n<=7;n++){
+     if(girl)plush(hat,grey,0,.175,-.035,.432,.234,.414);
+     if(girl)for(let n=-7;n<=7;n++){
        const a=n*.19;
        plush(hat,n%2?0xc7bdb4:0xb7aaa5,.36*sin(a),.176+.028*cos(a),.31*cos(a)-.01,.085,.163,.088).rotation.z=-.34*sin(a)
      }
@@ -208,7 +216,7 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
        beam(hat,0x613828,[d*.215,-.089,.384],[d*.365,-.056,0],.008)
      }
      beam(hat,0x613828,[-.041,-.092,.384],[.041,-.092,.384],.009);
-     if(!girl){plush(hat,0x233a46,0,.227,-.014,.438,.239,.411);cyl(hat,0x6b3633,0,.148,-.016,.433,.064);orb(hat,gold,0,.476,0,.056);orb(hat,gold,0,.151,.421,.042)}
+     if(!girl){plush(hat,0x233a46,0,.221,-.014,.453,.248,.426);cyl(hat,0x6b3633,0,.148,-.016,.433,.064);orb(hat,gold,0,.476,0,.056);orb(hat,gold,0,.151,.421,.042)}
    }else if(cap){
      plush(hat,coat,0,.249,-.01,.445,.259,.422);
      for(let n=0;n<32;n++)orb(hat,fur,.39*sin(n*PI/16),.115,.375*cos(n*PI/16),.068,.079,.06);
@@ -260,9 +268,10 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
      const rack=group(base,x+.88,0,z);
      cyl(rack,wood,.38,.86,0,.043,1.72);box(rack,gold,.17,1.7,0,.55,.048,.059);
      cyl(rack,gold,0,1.01,0,.014,1.38);
+     who.packets=[];
      for(let j=0;j<12;j++){
        const b=group(rack,j%2?.081:-.081,1.53-j*.099,0);b.rotation.z=j%2?.67:-.67;
-       cyl(b,red,0,0,0,.047,.174);cyl(b,gold,0,-.062,0,.049,.022,true)
+       cyl(b,red,0,0,0,.047,.174);cyl(b,gold,0,-.062,0,.049,.022,true);batch(b);who.packets.push(b);base.attach(b)
      }
      batch(rack);markers.push([rack,new T.Vector3(0,.93,0),'local'+i,.39]);
      who.sparks=Array.from({length:24},(_,j)=>{
@@ -361,14 +370,18 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
        v.lantern.position.y=y;
        v.cord.scale.y=1.81-y;v.cord.position.y=(2.27+y)/2;
        arms[1].rotation.z=1.55+lift*.95;
-       v.bulb.material.color.setHex(hello||cycle>2&&cycle<6.4?0xff6416:0x921015)
+       v.bulb.material.color.setHex(hello||Number.isFinite(lampAt)?0xff6416:0x921015)
      }
      if(v.sparks){
-       const age=time-v.lit<2.2?time-v.lit:time%7;
-       arms[1].rotation.z=age<.5?1.53:.27;
+       const age=time-v.lit-.53;
+       const done=Math.max(0,Math.min(12,Math.floor(age*6)+1));
+       v.packets.forEach((b,j)=>b.visible=age>3||j<12-done);
+       if(age>=0&&age<2&&v.lastPop!==done){v.lastPop=done;popFX()}
+       arms[1].rotation.z=.27+1.23*Math.max(0,1-Math.abs(age+.05)*2.4);
+       root.position.x=v.x-.27*Math.max(0,Math.min(1,age*3,3-age));
        v.sparks.forEach((m,j)=>{
          const u=(age*2.7+j*.129)%1;
-         m.visible=age<2.2;
+         m.visible=age>=0&&age<2;
          m.position.set(v.x+.88+cos(j*2.4)*u*.56,.39+age*.54+sin(j*2.4)*u*.53-u*u*.38,v.z+.27*u);
          m.scale.setScalar(.042*(1-u))
        })
@@ -377,7 +390,9 @@ function buildOutskirts({T,scene,group,box,cyl,orb,part,beam,plush,coneGeo,batch
  }
  return {world,walls,horizon,locals,animate(time,id,elapsed,lampTime,camera){
    if(world.visible){promenade(time,camera);animateFair(time);animateLanes(time,camera);skyLane(time,camera)}
-   const glow=Math.max(0,Math.min(1,lampTime*2,(6-lampTime)*.6));
+   const glow=Math.max(0,Math.min(1,lampTime*2));
+   litGlass.visible=glow>0;
+   if(glow)litGlass.material.color.setHex(0xffaa28).lerp(new T.Color(0xffdf71),glow*.74);
    festive.color.setRGB(1+glow,1+glow*2.7,1+glow*.4);
    fill.intensity=.99+glow*.54;
    fill.position.copy(camera.position);fill.position.y+=1.25;

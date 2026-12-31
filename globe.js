@@ -43,7 +43,7 @@ const ready=scriptsReady.then(()=>Promise.all(['frame','toys','toys27','profile2
  m.beginPath();m.ellipse(470.5,778,467,467,0,0,TAU);m.clip();m.drawImage(layer,0,0);
  art.frame=layer;island=makeTown(THREE)
 });
-let w,h,s,center,t=0,angle=0,target=0,zoom=1,busy=false,lastTouch=0,lampAt=-100,petAt=-100,snowAt=-100,place=0;
+let w,h,s,center,t=0,angle=0,target=0,zoom=1,busy=false,lastTouch=0,lampAt=Infinity,petAt=-100,snowAt=-100,place=0;
 let seed=75;
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const flakes=Array.from({length:780},()=>({p:new THREE.Vector3(random()*2-1,random()*2-1,random()*2-1),phase:random()*TAU,r:random()*2.3+.65}));
@@ -162,7 +162,7 @@ function paint(time,rot=angle,intro=0){
      burst(x,y,mod(t-at,9.7),r,at>4?'#ff9244':'#ffbc57')
    }
  }
- if(feature!=='gala')for(let a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
+ for(let a of sparks)burst(a[0],a[1],t-a[2],a[3],a[4]);
 
  const renderScale=opening.active?max(s,wide?min(w*.44/941,h*.76/1108):h*.355/465):s;
  island.render(c,t,angle,zoom,t-lampAt,t-petAt,view.width*946*renderScale/w,seen,elevation-intro*(wide?.025:.105),null,place,walk);
@@ -218,7 +218,7 @@ function frameTown(id){
 const fingers=new Map(),dots=Array.from(document.querySelectorAll('#dots button'));
 const song=$('#song'),dialog=$('dialog'),hint=$('#hint');
 let speed=0,down=null,stamp=0,pinch=0,previous=-1,custom='',until=-1;
-const tips=['点水晶球进入 · 拖动看全镇',matchMedia('(pointer:coarse)').matches?'单指转动 · 双指缩放 · 点地名拉近':'拖动转动 · 滚轮缩放 · 点地名拉近','轻触水晶球，进入小镇','点「全镇」回到大地图','点下方图标，试试小机关'];
+const tips=['进镇找居民拜年','写心愿，亲手放灯','点夜空，放烟花','到站点继续下一站'];
 const announce=msg=>{custom=msg;until=t+2.6;hint.textContent=msg};
 const homeWishes=[
  '愿新一年的风，吹来好消息','春天去看花，秋天去看海','愿你有长途，也有小憩','愿一桌家常饭，常常坐满人',
@@ -273,16 +273,38 @@ places.forEach((b,i)=>b.onclick=()=>{
  fire(-138,-285,92);fire(179,-250,74,t+.28)
 });
 dots.forEach((b,i)=>b.onclick=()=>{dialog.close();mode(false);choosePlace(0);select(i>3?i-6:i)});
-const openHelp=()=>{lastTouch=t;dialog.showModal()};
+const openHelp=()=>{
+ lastTouch=t;
+ $('#how').textContent=walking?'逛小镇':'新春游园';
+ $('#playTips').innerText=(walking?
+ '想自己走？用摇杆或 WASD 移动，拖动转头。点居民，看他们挥手拜年。点灯笼后保持亮灯，再点熄灭。\n想沿街看？点自动逛街。每站停下后，点继续下一站，拨摇杆即可接手。\n点上方地名直达。找汤圆铺、春联铺、金龙、醒狮和莲花灯，集齐五福。':
+ '点下方「进入水晶球」，到桥边找小羊。也可以先选地名，从喜欢的街区出发。')+
+ '\n放烟花 · 进镇后点头顶夜空，可连点多处。\n放爆竹 · 到桥边看居民点火，也能直接点红鞭炮。\n许愿灯 · 写下心愿，点灯，再上滑放飞。\n想留念？点明信片保存眼前这一幕。';
+ $('#dots').style.display=walking?'none':'grid';
+ dialog.showModal();dialog.scrollTop=0
+};
 $('#help').onclick=hint.onclick=openHelp;
 $('#close').onclick=()=>dialog.close();
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
 function fire(x,y,size,at=t){
  sparks.push([x,y,at,size,['#ffac52','#ff7b41','#ffe5a0','#ff6b52'][floor(random()*4)]]);
 }
+function setStreetLights(on){
+ lampAt=on?t:Infinity;
+ for(const b of document.querySelectorAll('[data-do=lights]')){
+   b.setAttribute('aria-pressed',String(on));
+   for(const node of b.childNodes)if(node.nodeType===3)node.nodeValue=on?'熄灯笼':'点灯笼';
+   if(b.querySelector('span'))b.querySelector('span').textContent=on?'熄灭整条街':'点亮整条街'
+ }
+}
+$('#townLights').onclick=()=>action('lights');
 function action(kind,x=0,y=-253,size=147){
  if(kind.startsWith('friend')){greet(Number(kind.slice(6)));lastTouch=t;return}
- if(kind==='lights')lampAt=t;
+ if(kind==='lights'){
+   setStreetLights(!Number.isFinite(lampAt));
+   if(!Number.isFinite(lampAt)){announce('灯笼已熄 · 再点可点亮');return}
+ }
+ if(kind==='fire'&&walking){launchSky(x*min(w,h)/946+w/2,y*min(w,h)/946+h/2);return}
  if(kind==='pet'){
    if(!walking)target=round(angle/TAU)*TAU;
    petAt=t+(!walking&&abs(angle-target)>.7?.22:0);
@@ -302,6 +324,8 @@ function quickAction(e){
  const btn=e.target.closest('button');if(!btn)return;
  const kind=btn.dataset.do;
  if(dialog.open)dialog.close();
+ if(kind==='verse'){advanceWish();return}
+ if(kind==='fire'){startActivity('gala');return}
  if(kind==='pet'){
    if(!walking&&place&&btn.closest('#actions')){
      frameTown(place);greet(place);return
@@ -311,7 +335,7 @@ function quickAction(e){
    else frameTown(0)
    greet(0);return
  }
- if(kind==='lights'&&walking)visit(1,false);
+
  action(kind)
 }
 $('#moves').onclick=$('#actions').onclick=quickAction;
@@ -343,8 +367,9 @@ view.onpointermove=e=>{
  if(down){
    const dx=e.clientX-down.x,dy=e.clientY-down.y;
    if(walking){
-     walk.yaw=down.yaw-dx*3/min(w,h)/walk.magnification;
-     walk.pitch=clamp(down.pitch-dy*2.6/min(w,h)/walk.magnification,-1.5,1.5);return
+     const sensitivity=e.pointerType==='touch'?1/Math.max(420,min(w,h)):1/min(w,h);
+     walk.yaw=down.yaw-dx*(e.pointerType==='touch'?1.52:3)*sensitivity/walk.magnification;
+     walk.pitch=clamp(down.pitch-dy*(e.pointerType==='touch'?1.16:2.6)*sensitivity/walk.magnification,-1.5,1.5);return
    }
    elevation=clamp(down.el+dy/s*.00295/Math.sqrt(zoom),.11,1.54);
    let next=down.a-dx/s*PI/827/Math.sqrt(zoom);speed=clamp((next-angle)*1000/max(12,e.timeStamp-down.ms),-3,3);down.ms=e.timeStamp;angle=target=next
@@ -393,7 +418,7 @@ addEventListener('keydown',e=>{
 const year=Date.parse('2027-01-01T00:00:00+08:00');
 let fired=Date.now()>year+60000;
 function celebrate(){
- fired=true;snowAt=t;lampAt=t;petAt=t;wish('2027，新年快乐！');
+ fired=true;snowAt=t;setStreetLights(true);petAt=t;wish('2027，新年快乐！');
  for(let i=0;i<24;i++)fire(random()*410-205,-154-random()*158,90+random()*84,t+i*.47)
 }
 const compactGPU=matchMedia('(pointer:coarse)').matches||Math.min(innerHeight,innerWidth)<660;
@@ -410,6 +435,7 @@ function loop(now){
    }
  }
  let dt=min(.06,(now-stamp)*.001);stamp=now;t+=dt;
+ if(ritualActive()){renderRitual();requestAnimationFrame(loop);return}
  if(!walking&&!fingers.size&&!dialog.open){
    orbitGlobe(dt)
  }

@@ -30,7 +30,7 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
        v.root.rotation.y=yaw*(1-greet)+.052*sin(time*1.62+x*5);
        v.head.rotation.x+=.16*(1-greet)+.077*speaking;
        v.head.rotation.y+=.12*sin(time*1.26+x);
-       v.arms[0].rotation.x=-.33;
+       v.arms[0].rotation.x=-.24;
        v.arms[0].rotation.z=-.25+greet*(-1.94+.23*sin(time*8));
        v.root.rotation.x=.046*speaking;
        v.arms[1].rotation.x=-1.18+.36*sin(time*3+x)
@@ -53,30 +53,42 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
      point(a,0,23.26,1.23,2.4)
    }
    if(id===40){
-     const kid=player(-.83,0,.71,.68,'一起给雪人围上围巾吧！'),friend=player(.84,-.1,.68,-.76,'接住这颗新年的雪球！');
-     orb(props,ice,0,.345,.13,.369);orb(props,red,0,.6,.13,.264,.069,.267);
-     const ball=group(stall),snowHead=group(stall);
-     orb(ball,ice,0,0,0,.085);batch(ball);orb(snowHead,ice,0,0,0,.248);
-     for(const d of [-1,1])orb(snowHead,ink,d*.093,0,.233,.027);
-     part(snowHead,coneGeo,0xe66007,0,-.05,.28,.039,.128,.039).rotation.x=1.57;
-     batch(snowHead);
+     const kid=player(-.76,.06,.71,1.18,'一起把雪拍结实吧！'),friend=player(.71,.04,.68,-1.25,'这顶帽子刚刚好！');
+     const snowman=group(stall,0,0,.13),hat=group(snowman,0,1.007,0);
+     orb(props,ice,0,.325,.13,.366,.352,.366);
+     orb(props,ice,0,.826,.13,.253);
+     for(const d of [-1,1]){
+       orb(props,ink,d*.089,.846,.369,.023);
+       orb(props,0xff9184,d*.147,.794,.333,.036,.022,.012);
+       beam(props,wood,[.26*d,.427,.13],[.46*d,.55,.12],.017)
+     }
+     for(let i=-2;i<=2;i++)orb(props,ink,i*.029,.739+.005*i*i,.366,.009);
+     for(let i=0;i<3;i++)orb(props,ink,0,.462-i*.117,.13+Math.sqrt(.366**2-(.137-i*.117)**2),.024);
+     part(props,coneGeo,0xf67713,0,.805,.425,.035,.119,.035).rotation.x=1.57;
+     orb(props,red,0,.604,.13,.263,.065,.256);
+     box(props,red,.169,.484,.38,.097,.241,.042).rotation.z=.22;
+     orb(hat,0xab1523,0,.036,0,.213,.152,.211);
+     cyl(hat,red,0,0,0,.232,.081);
+     cyl(hat,gold,0,.016,0,.234,.015);orb(hat,ice,0,.187,0,.064);batch(hat);
+     const pile=group(stall,-.36,.116,.283);
+     orb(pile,ice,0,0,0,.139,.126,.144);batch(pile);
      beats.push(time=>{
-       const f=time%14,u=f%2/2,run=f>=8,s=Math.max(0,(f-8)/6);
-       const weight=Math.min(1,s*8,(1-s)*8);
-       for(const [j,child] of [kid,friend].entries()){
-         const phase=2*Math.PI*(s-sin(2*Math.PI*s)/(2*Math.PI))+j*Math.PI;
-         const x=(j?1:-1)*.83;
-         child.root.position.x=run?-cos(phase)*.83:x;
-         child.root.position.z=run?.82*sin(phase):0;
-         const rest=j?-.76:.68;
-         child.root.rotation.y=rest+weight*Math.atan2(sin(phase-rest),cos(phase-rest));
-         child.legs.forEach((leg,n)=>leg.rotation.x=.49*weight*sin(phase*8+n*Math.PI));
-         if(run)child.arms[1].rotation.x=.36*weight*sin(phase*8)-1.37*(1-weight)
-       }
-       ball.visible=f>=4&&f<8;ball.position.set(.56*cos(f*Math.PI/2),.77+.71*sin(u*Math.PI),.29);
-       snowHead.position.set(f<4?-.58*Math.max(0,1-f*.72):0,.845+.26*Math.max(0,1-f*.72),.117);
-       if(f<8)kid.arms[1].rotation.x=f<1.4?-2.23:-1.37;
-       friend.arms[0].rotation.x=run?-1.28*(1-weight)-.36*weight*sin(16*Math.PI*(f-8)/6):f>4?-1.76-.66*cos(Math.PI*f):-1.28
+       const f=time%10,beat=(a,b)=>f<a||f>b?0:Math.sin(Math.PI*(f-a)/(b-a))**2;
+       const kneel=beat(0,5),pat=beat(1,2.6)+beat(2.6,4.2),fix=beat(4,9);
+       kid.root.position.y=-.096*kneel;
+       kid.root.rotation.x=.14+.49*kneel;
+       kid.root.position.x=-.77+.065*kneel;
+       kid.head.rotation.x=.21*kneel;
+       kid.arms[0].rotation.set(-.57-.28*kneel,0,-.16);
+       kid.arms[1].rotation.set(-.92+.16*pat,0,.12);
+       pile.position.x=-.409+.105*kneel;
+       pile.scale.set(1+.08*pat,1-.15*pat,1);
+       friend.root.rotation.x=.057+.15*fix;
+       friend.root.position.x=.705-.122*fix;
+       friend.arms[0].rotation.set(-.47-.73*fix,0,-.13);
+       friend.arms[1].rotation.set(-.64-1.94*fix,0,.08);
+       friend.head.rotation.x=.084-.37*fix;
+       hat.rotation.z=.09-.17*beat(5.8,7.4)
      })
    }else if(id===56){
      cyl(props,wood,0,.374,.02,.283,.75);cyl(props,red,0,.741,.02,.79,.092);
@@ -88,13 +100,13 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
      }
      cyl(props,ink,0,.931,.02,.25,.26);cyl(props,0xff9520,0,1.07,.02,.221,.025,true);
      for(const d of [-1,0,1]){
-       const v=player(d*.91,d?-.04:-.91,d<0?.78:1,-d*1.24,'添一双筷子，一起吃年夜饭。');
-       cyl(props,wood,d*.91,.23,d?-.04:-.91,.238,.46);
-       v.root.position.y=.47-.38*v.root.scale.x;
+       const v=player(d*1.05,d?-.04:-1.05,d<0?.78:1,-d*1.24,'添一双筷子，一起吃年夜饭。');
+       cyl(props,wood,d*1.05,.23,d?-.04:-1.05,.238,.46);
+       v.root.position.y=.51-.38*v.root.scale.x;
        for(const leg of v.legs)leg.rotation.x=-1.26;
-       const cup=group(v.arms[d<0?1:0],0,-.485,.03);cyl(cup,ice,0,0,0,.064,.128);batch(cup);
+       const cup=group(v.arms[1],0,-.308,.047);cyl(cup,ice,0,0,0,.064,.128);batch(cup);
        beats.push(time=>{const sip=Math.max(0,cos(time*1.28+d*2.09))**2;
-         const arm=v.arms[d<0?1:0];arm.rotation.x=-1.32-.99*sip;
+         const arm=v.arms[1];arm.rotation.x=-1.94-.32*sip;
          cup.rotation.x=-arm.rotation.x-.41*sip;
          v.head.rotation.y=.21*sin(time*1.28+d);
          v.root.rotation.x=.049-.11*sip})
@@ -112,22 +124,32 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
        beats.push(time=>{
          const f=.5+.5*cos(time*3);
          dough.scale.set(1-f*.25,1+f*.61,1);
-         for(let d of [-1,1]){const arm=v.arms[d>0?1:0];arm.rotation.order='YXZ';arm.rotation.set(-1.61-.09*f,-d*(.39+.21*f),0);arm.scale.y=1.47+.08*f;v.head.rotation.x+=.1*f}
+         for(let d of [-1,1]){const arm=v.arms[d>0?1:0];arm.rotation.order='YXZ';arm.rotation.set(-1.61-.09*f,-d*(.39+.21*f),0);arm.scale.y=1.78+.06*f;v.head.rotation.x+=.1*f}
        })
      }
      if(id===24){
-       const stick=group(v.arms[1],0,-.45,.02);
-       cyl(stick,wood,0,-.24,0,.012,.58);
+       const stick=group(v.arms[1],0,-.299,.018);
+       cyl(stick,wood,0,-.225,0,.012,.54);
        for(let j=0;j<4;j++)orb(stick,red,0,-.174-j*.112,0,.065);batch(stick);
        cyl(props,ink,.42,.926,.56,.243,.162);cyl(props,gold,.42,1.01,.56,.227,.022,true);
        for(let j=0;j<4;j++){
          cyl(props,wood,-.91+.123*j,1.083,.5,.012,.532);
          for(let k=0;k<3;k++)orb(props,red,-.91+.123*j,1.146+.122*k,.5,.066)
        }
-       beats.push(time=>{const dip=.5+.5*cos(time*1.63);v.arms[1].rotation.x=-2.47+.99*dip;v.arms[1].rotation.z=.12;stick.rotation.x=.96-.87*dip;stick.rotation.y=time*2;v.head.rotation.x+=dip*.12})
+       beats.push(time=>{
+         const show=(.5+.5*Math.cos(time*1.57))**2;
+         const arm=v.arms[1];
+         // Keep the skewer upright in stall space, independent of the elbow.
+         arm.rotation.set(-1.99-.43*show,0,-.93-.14*show,'ZYX');
+         arm.scale.y=1.32;
+         stick.quaternion.copy(arm.quaternion).invert();
+         stick.rotateZ(Math.PI-.19-.06*show);
+         stick.scale.y=.85;
+         v.head.rotation.y=.21*show
+       })
      }
      if(id===84){
-       v.root.scale.setScalar(1.08);
+       v.root.scale.setScalar(1.08);v.root.position.z=.013;
        for(const d of [-1,1]){
          const words=d<0?'瑞雪迎春到':'红梅送福来';
          for(let j=0;j<5;j++)tablet(stall,words[j],.21,.21,d*1.04,1.808-.21*j,.41)
@@ -135,22 +157,27 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
        const paper=document.createElement('canvas');paper.width=paper.height=256;
        const g=paper.getContext('2d'),map=new T.CanvasTexture(paper);
        const plaque=new T.Mesh(new T.PlaneGeometry(.568,.568),new T.MeshBasicMaterial({map}));
-       plaque.position.set(0,.91,.997);plaque.rotation.x=-.45;stall.add(plaque);
+       plaque.position.set(.035,.853,.582);plaque.rotation.x=-Math.PI/2;stall.add(plaque);
        const paths=[[[44,27],[65,43]],[[25,77],[82,70],[56,113],[15,158]],[[57,111],[53,228]],[[66,123],[88,152]],[[106,36],[222,31]],[[122,64],[125,105]],[[122,64],[208,60],[205,106]],[[125,105],[207,103]],[[105,134],[108,226]],[[105,134],[221,130],[217,223]],[[162,133],[161,219]],[[111,177],[217,174]],[[110,220],[217,220]]];
        const brush=group(stall);cyl(brush,wood,0,.201,0,.017,.385);orb(brush,ink,0,.029,0,.021,.041,.021);batch(brush);
-       brush.rotation.z=-.58;brush.rotation.x=-.96;
+       brush.rotation.z=-.31;brush.rotation.x=-.57;
+       const nib=group(brush);
+       cyl(nib,gold,0,.085,0,.02,.023);
+       part(nib,coneGeo,ink,0,.028,0,.024,.059,.024).rotation.z=Math.PI;batch(nib);
        cyl(props,ink,.78,.896,.58,.162,.097);
-       let lastFrame=-1;
+
        beats.push(time=>{
-         const f=time%6,frame=Math.floor(f*24);
-         if(frame===lastFrame)return;
-         lastFrame=frame;
+         const f=time%9;
+         const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+         const show=ease((f-5.9)/.8)-ease((f-8)/.8);
+         plaque.rotation.x=-Math.PI/2+show*1.36;
+         plaque.position.set(.035-.265*show,.853+.284*Math.cos(plaque.rotation.x),.582+.057*show);
          g.fillStyle='#ba0d08';g.fillRect(0,0,256,256);
          g.strokeStyle='#ffcd6b';g.lineWidth=4;g.strokeRect(7,7,242,242);
          g.lineCap=g.lineJoin='round';g.lineWidth=15;g.strokeStyle='#33151b';
-         let x=0,y=0;
+         let [x,y]=paths[0][0];
          paths.forEach((path,n)=>{
-           const progress=Math.min(1,Math.max(0,f*3.25-n))*(path.length-1);
+           const progress=Math.min(1,Math.max(0,(f*2.45-n)*1.25))*(path.length-1);
            if(!progress)return;
            g.beginPath();g.moveTo(...path[0]);
            for(let j=0;j<progress;j++){
@@ -160,21 +187,30 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
            g.stroke()
          });
          map.needsUpdate=true;
-         const p=(128-y)*.0022;
-         brush.position.set((x-128)*.0022,.91+p*.9,1.01-p*.435);
-         if(f>4)brush.position.lerp(new T.Vector3(.74,.938,.56),Math.min(1,(f-4)*2));
+         const index=Math.floor(f*2.45),between=ease((f*2.45-index-.8)*5);
+         if(index<12){
+           x+=(paths[index+1][0][0]-x)*between;y+=(paths[index+1][0][1]-y)*between
+         }
+         const dip=ease((f-5.32)/.65),back=ease((f-8.46)/.54);
+         const p=(128-y)*.568/256;
+         brush.position.set(.035+(x-128)*.568/256,.857+.047*Math.sin(between*Math.PI),.582-p);
+         brush.position.lerp(new T.Vector3(.745,.951,.56),dip);
+         brush.position.lerp(new T.Vector3(.035+(44-128)*.568/256,.857,.582-(128-27)*.568/256),back);
+         brush.position.y+=.16*(Math.sin(dip*Math.PI)+Math.sin(back*Math.PI));
+         brush.rotation.z=(-.26+.75*ease((x-90)/115))*(1-dip)+.34*dip;
+         v.arms[0].rotation.set(-1.72-.39*show,0,-.11);
          const arm=v.arms[1];
          const grip=brush.localToWorld(new T.Vector3(0,.31,0));
          const target=v.root.worldToLocal(grip).sub(arm.position);
          arm.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),target.clone().normalize());
-         arm.scale.y=Math.min(1.85,target.length()/.368);
+         arm.scale.y=Math.min(2.24,target.length()/.292);
          v.head.rotation.y=brush.position.x*.52;
-         v.head.rotation.x=.28-p*.32
+         v.head.rotation.x=.38-p*.32-.39*show
        })
      }
      if(id===72){
        for(let j of [-2,-1,1,2]){
-         const y=1.023+.082*(j%2);
+         const y=1.055+.042*Math.abs(j%2);
          orb(props,j%2?red:0xffaf2f,j*.411,y,.551,.164,.192,.161,true);
          for(let d of [-1,1])cyl(props,gold,j*.411,y+d*.175,.55,.104,.042,true)
        }
@@ -185,7 +221,10 @@ function buildLanes({T,group,orb,box,cyl,beam,coneGeo,part,batch,world,locals,re
          orb(cat,ink,-.207+d*.058,.319,.148,.033,.009,.011)
        }
        orb(cat,ice,-.212,.27,.147,.066,.037,.018);batch(cat);
-       beats.push(time=>cat.scale.y=1+.035*sin(time*2.6))
+       beats.push(time=>{
+         cat.scale.y=1+.035*sin(time*2.6);
+         v.arms[1].rotation.set(-2.04-.09*sin(time*1.8),-.36,.14);
+       })
      }
    }
    if(id===12||id===56){

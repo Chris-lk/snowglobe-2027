@@ -52,11 +52,12 @@ window.townProgress=(function(){
 <button id="help">玩法</button>
 </nav>
 <div id="cameraBar">
-<button id="enter">进入水晶球</button>
+
 <button id="reset" hidden>返回水晶球</button>
 </div>
 <div id="walkUI" hidden>
 <div id="travel" aria-label="选择目的地"><button>瑞雪桥</button><button>灯市</button><button>冰湖</button><button>梅林</button></div>
+<button id="townLights" data-do="lights" aria-pressed="false">点灯笼</button>
 <div id="route"><canvas width="208" height="208" aria-label="环路地图，白箭头为当前位置"></canvas>
 <button id="tour" aria-pressed="false">自动逛街</button></div>
 <button id="greet" hidden></button>
@@ -67,23 +68,24 @@ window.townProgress=(function(){
 </div>
 <div id="guide">
 <button id="blessing" title="换一句祝福" aria-live="polite">愿新一年的风，吹来好消息</button>
+<div id="invitation"><button id="enter">进入水晶球 ›</button><button id="hint" aria-label="查看玩法">进镇找居民拜年</button></div>
 <div id="places" aria-label="移动球内镜头">
 <button data-zoom="-1" aria-label="缩小">−</button>
 <button id="overview" aria-pressed="true">全镇</button><button data-place="0" aria-pressed="false">瑞雪桥</button><button data-place="1">灯市</button><button data-place="2">冰湖</button><button data-place="3">梅林</button>
 <button data-zoom="1" aria-label="放大">＋</button>
 </div>
-<button id="hint" aria-label="查看玩法">拖动看四周，双指缩放</button>
+
 <div id="actions" aria-label="点一下试试">
 <button data-do="pet"><svg viewBox="0 0 24 24"><path d="M6 12C1 13 0 6 6 7Q7 3 10 5Q12 1 15 5Q18 4 18 7C24 6 23 13 18 12C18 23 6 23 6 12ZM6 10Q9 8 12 10Q15 8 18 10M10 13v1m4-1v1m-3 2h2"/></svg>小羊拜年</button>
 <button data-do="lights"><svg viewBox="0 0 24 24"><path d="M12 1v3m-4 0h8M8 17h8m-4 0v6m-2-4v3m4-3v3"/><ellipse cx="12" cy="10.5" rx="9" ry="6.3"/><ellipse cx="12" cy="10.5" rx="4" ry="6.3"/></svg>点灯笼</button>
-<button data-do="fire"><svg viewBox="0 0 24 24"><path d="M12 22v-8m-2-3Q6 8 3 13m7-5Q8 4 4 6m10 5q4-3 7 2m-7-5q2-4 6-2M12 6V2m-3 12-3 3m9-3 3 3M2 16v.4M22 16v.4M7 2v.4M17 2v.4"/></svg>放烟花</button>
+<button data-do="verse"><svg viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12Z M8 12h8M12 8v8"/></svg>换祝福</button>
 <button data-do="snow"><svg viewBox="0 0 24 24"><path d="M12 1v22M3 7l18 10M3 17 21 7M9 3l3 3 3-3M9 21l3-3 3 3M3 11l4-2-1-4m12 14-1-4 4-2M3 13l4 2-1 4M18 5l-1 4 4 2"/></svg>下大雪</button>
 </div>
 </div>
 <dialog aria-labelledby="how">
 <button id="close" aria-label="关闭">×</button>
 <h2 id="how">水晶球玩法</h2>
-<p>「看巡游」自动游览全镇，轻触退出。<br>点地名拉近，点球进入小镇，单指拖动看四周。<br>双指张开放大，捏合缩小，也能点 ＋ / −。<br>走进小镇后，摇杆走路，点居民挥手拜年。<br>沿金边石路可走遍四景，地图箭头表示朝向。<br>自动逛街到站即停，点「继续下一站」出发。<br>停靠时可环顾、缩放、互动，摇杆可退出。<br>点顶部地名可直达，集齐四景会放烟花。<br>环路金点标着汤圆铺、龙狮表演和春联铺。<br>点两家店、金龙、醒狮和湖上莲花灯，集五福。<br>第一人称可低头看自己，跟随可看到全身，自由视角可升降。<br>电脑用 WASD 移动，自由视角用 E / Q 升降。</p>
+<p id="playTips"></p>
 <div id="dots" aria-label="选择瑞雪桥观景角度"><button>雪桥</button><button>灯街</button><button>湖心亭</button><button>年货摊</button><button>松林</button><button>祈福树</button></div>
 <div id="moves">
 <button data-do="lights">点灯笼<span>点亮整条街</span></button>
@@ -98,14 +100,21 @@ window.townProgress=(function(){
 <button data-feature="photo" title="自由拍照"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>拍照</button>
 <button data-feature="card" title="新年明信片"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M3 6l9 7 9-7 M3 18l6-7 M21 18l-6-7"/></svg>明信片</button>
 <button data-feature="lantern" title="放一盏心愿灯"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6Q12 1 20 6l-3 12H7z M4 6q8 4 16 0 M7 18q5 4 10 0 M12 18c-5-1 0-6 0-6s5 5 0 6"/></svg>许愿灯</button>
-<button data-feature="gala" title="跨年烟花秀"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v5m0 9v6M3 12h4m10 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3 M10 12l2-2 2 2-2 2z"/></svg>烟花秀</button></div>
+<button data-feature="gala" title="点夜空放烟花"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v5m0 9v6M3 12h4m10 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3 M10 12l2-2 2 2-2 2z"/></svg>放烟花</button>
+<button data-feature="crackers"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M8 3l4-2 4 2-4 3zM10 8l-4 7-3-2 4-7zM14 8l4 7 3-2-4-7zM10 15l-3 6-3-2 3-6M14 15l3 6 3-2-3-6"/></svg>放爆竹</button></div>
+<section id="ritual" hidden>
+<button id="backTown">‹ 返回</button><p id="cue" aria-live="polite"></p>
+<div id="ritualTools"><button id="perform"></button></div>
+</section>
 <dialog id="studio" aria-labelledby="studioTitle">
 <button class="dismiss" aria-label="关闭">×</button>
 <h2 id="studioTitle">新春游园</h2>
 <form id="wishForm" hidden>
-<label for="wishWords">愿望只在此页显示，不会上传</label>
+<label for="wishWords" id="privacy">愿望只在此页显示，不会上传</label>
 <textarea id="wishWords" maxlength="32" placeholder="愿新年，胜旧年" rows="3"></textarea>
-<button class="gilt" type="submit">放飞孔明灯</button>
+<label hidden id="sendChoice"><input id="sendWish" type="checkbox"> 同时给站长留一封私信</label>
+<p id="sendNote" role="status" hidden></p>
+<button class="gilt" type="submit">写好，去点灯</button>
 </form>
 <section id="paper" hidden>
 <img id="postcard" alt="瑞雪迎新纪念明信片">
@@ -134,5 +143,6 @@ window.addEventListener('error',function(e){
 <script src="island.js?v=lantern10"></script>
 <script src="globe.js?v=lantern10"></script>
 <script src="walk.js?v=lantern10"></script>
+<script src="ritual.js"></script>
 <script src="studio.js?v=lantern10"></script>
 </body></html>

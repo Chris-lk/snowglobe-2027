@@ -20,6 +20,7 @@ function cleanMode(mode){
 }
 function leaveShow(){
  if(!feature)return;
+ $('#ritual').hidden=true;
  const exit=feature;feature='';clearInput();direction.hidden=true;
  document.body.classList.remove('immersive');
  if(exit==='film'){
@@ -30,40 +31,72 @@ function leaveShow(){
  }
  wishWords='';lastTouch=t;fit()
 }
-function fireworksScore(){
- const start=t;
- for(let beat=0;beat<10;beat++){
-   const count=beat<3?1:beat<7?3:5;
-   for(let i=0;i<count;i++){
-     const x=(i-(count-1)/2)*106+sin(beat*1.8)*57;
-     const y=-245-70*cos(i*1.3+beat);
-     sparks.push([x,y,start+beat*1.55+.155*i,beat<3?117:150+27*sin(i),['#ffc253','#ff6757','#ffefad','#f0aadd'][beat%4]])
-   }
- }
-}
 function startActivity(id){
+ if(id==='gala'){
+   if(!walking)enterTown();
+   launchSky(w*(.29+random()*.42),h*(.23+.085*random()));
+   announce('继续点头顶夜空，烟花跟着你放');return
+ }
+ if(id==='crackers'){
+   if(!walking)enterTown();
+   visit(0,false);setFree(false);
+   walk.pos.set(.685,1.44,8.94);walk.yaw=0;walk.pitch=-.145;
+   helloLocal(island.locals.findIndex(v=>v.job==='crackers'));return
+ }
  if(id==='card'){captureCard();return}
- if(id==='lantern'){openSheet('wishForm','新年心愿');$('#wishWords').focus();return}
+ if(id==='lantern'){
+   $('#sendWish').checked=false;$('#sendNote').hidden=true;
+   $('#sendChoice').hidden=!mailEnabled;
+   $('#privacy').textContent=mailEnabled?'默认仅在本机放灯。勾选后，点灯前将通过 Cloudflare 自动审核并保存给站长，其他访客看不到。请勿填写敏感信息。':'愿望只在此页显示，不会上传';
+   openSheet('wishForm','新年心愿');$('#wishWords').focus();return}
  cleanMode(id);
  if(id==='film'){
    former={walking,walk:{...walk,pos:walk.pos.clone()},angle,target,zoom,elevation};
    mode(true);setFree(false);visit(0,false);tourButton.click();
    // Keep the first roofline in view.
    walk.pitch=-.065
- }else if(id==='gala')fireworksScore()
+ }else if(ritualActive())beginRitual()
 }
 $('#festival').onclick=e=>{const button=e.target.closest('[data-feature]');if(button)startActivity(button.dataset.feature)};
-$('#wishForm').onsubmit=e=>{
+const mailbox='';
+const mailEnabled=!!mailbox&&location.origin==='https://chris-lk.github.io';
+let sending=null;
+studio.addEventListener('close',()=>{sending?.abort()});
+$('#wishForm').onsubmit=async e=>{
  e.preventDefault();
  wishWords=$('#wishWords').value.trim().replace(/\s+/g,' ')||'愿新年，胜旧年';
- $('#wishWords').value='';cleanMode('lantern')
+ if(sending)return;
+ const note=$('#sendNote'),send=$('#sendWish'),button=e.currentTarget.querySelector('button');
+ const share=mailEnabled&&send.checked;
+ if(share){
+   note.hidden=false;
+   if(!$('#wishWords').value.trim()){note.textContent='先写一句想留给站长的话吧。';return}
+   sending=new AbortController();
+   const timer=setTimeout(()=>sending?.abort(),15000);
+   button.disabled=send.disabled=$('#wishWords').disabled=true;
+   note.textContent='正在审核留言…';
+   try{
+     const res=await fetch(mailbox,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:wishWords}),signal:sending.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+     if(res.status!==201){
+       note.textContent=([400,422].includes(res.status)?'留言未通过，请换一句。':res.status===429?'发送太频繁，请稍后再试。':'审核暂不可用。')+'也可以取消勾选，只在本机放灯。';return
+     }
+   }catch{
+     note.textContent='暂时无法确认送达。可取消勾选，只在本机放灯。';return
+   }finally{
+     clearTimeout(timer);sending=null;
+     button.disabled=send.disabled=$('#wishWords').disabled=false
+   }
+ }
+ if(!studio.open)return;
+ $('#wishWords').value='';cleanMode('lantern');beginRitual();
+ if(share)cue.textContent='私信已送达 · 点亮心愿灯'
 };
 addEventListener('keydown',e=>{
  if(e.key==='Escape'&&feature){e.preventDefault();e.stopImmediatePropagation();leaveShow()}
- else if(feature&&feature!=='photo'&&e.key!=='Tab'){e.stopImmediatePropagation()}
+ else if(feature&&!ritualActive()&&feature!=='photo'&&e.key!=='Tab'){e.stopImmediatePropagation()}
 },true);
 view.addEventListener('pointerdown',e=>{
- if(feature&&feature!=='photo'){e.stopImmediatePropagation();leaveShow()}
+ if(feature&&feature!=='photo'){e.stopImmediatePropagation();if(ritualActive())ritualDown(e);else leaveShow()}
 },true);
 function captureCard(){
  const snap=document.createElement('canvas');snap.width=view.width;snap.height=view.height;
@@ -137,29 +170,4 @@ function overlayShow(){
    }
    return
  }
- const duration=feature==='gala'?18:10;
- if(age>=duration){leaveShow();return}
- c.save();c.globalAlpha=clamp(age*2)*clamp(duration-age);const sky=c.createLinearGradient(0,0,0,h);
- sky.addColorStop(0,'#160a20');sky.addColorStop(.5,'#4c1021');sky.addColorStop(1,'#ab2108');
- c.fillStyle=sky;c.fillRect(0,0,w,h);
- for(let j=0;j<160;j++){
-   const x=(j*.618%1)*w,y=(j*.397%1)*h;
-   ball(x,y,1+.8*sin(t+j),'#ffce83')
- }
- if(feature==='lantern'){
-   for(let j=0;j<34;j++)lanternIcon(w*mod(j*.618+.023*sin(t+j),1),h*(1.1-mod(.382*j+age*.085,1)*1.29),u*(.009+.008*(j%5)),.075*sin(j+t));
-   const y=h*(.737-.036*age-.06*max(0,age-6)**2);
-   lanternIcon(w/2+u*.044*sin(age),y,u*(.21-.012*age),.047*sin(age));
-   const words=Array.from(wishWords);
-   c.textAlign='center';c.font='bold '+min(25,u*.056)+'px STSong,serif';c.fillStyle='#fff7bc';c.shadowBlur=9;c.shadowColor='#310000';
-   for(let j=0;j<words.length;j+=13)c.fillText(words.slice(j,j+13).join(''),w/2,h*.19+j/13*min(33,h*.06),w*.9)
- }else{
-   c.translate(w/2,h*.537);c.scale(u/650,u/650);
-   for(const [x,y,at,size,col] of sparks)burst(x,y*.75,t-at,size,col);
-   if(age>11){
-     c.globalAlpha*=clamp(age-11);c.fillStyle='#ffedaf';c.textAlign='center';c.font='italic 74px Georgia';c.fillText('2027',0,44);
-     c.font='bold 55px STSong,serif';c.fillText('新 年 快 乐',0,129)
-   }
- }
- c.restore()
 }

@@ -2,6 +2,7 @@
  const audio=document.querySelector('#song'),button=document.querySelector('#audio');
  let wanted=true,attempt=0;
  try{wanted=localStorage.getItem('town27-muted')!=='1'}catch{}
+ window.musicWanted=()=>wanted;
  audio.volume=.42;
  function paint(){
    button.classList.toggle('playing',!audio.paused);
