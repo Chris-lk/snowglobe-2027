@@ -387,19 +387,10 @@ ready.then(()=>{
    openingView();paint(t);townProgress(100,'小镇已就绪');opening.unlock(paint);window.townLoaded=true;
    requestAnimationFrame(loop)
  }
- if(document.body.classList.contains('lite')){
-   const anchor=$('#card27 a');
-   $('#card27 span').textContent='小镇已就绪';
-   anchor.textContent='进入 3D 小镇';
-   anchor.onclick=e=>{
-     e.preventDefault();
-     $('#card27').hidden=true;
-     document.body.className='opening';
-     fit();start();
-     if(opening.active)opening.finish()
-   }
- }else start()
+ if(document.body.classList.contains('pending27'))fit();
+ start()
 }).catch(e=>{
  console.error('Town startup failed',e);
- showCard27(e.asset?'贴图未能载入':e.graphics?'3D 绘图不可用':'小镇未能载入')
+ window.townFailure=e.asset?'贴图未能载入':e.graphics?'3D 绘图不可用':'小镇未能载入';
+ if(!opening.active||document.body.classList.contains('pending27'))showCard27(window.townFailure)
 });

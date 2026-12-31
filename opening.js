@@ -26,7 +26,7 @@ const opening=(()=>{
    }
    const focus=1-ease(progress),alpha=1-ease(progress*2.45);
    const j=time<lines[1][2]?0:time<lines[2][2]?1:2,t=time-lines[j][2];
-   const veil=1-ease((time-8.7)/1.35);
+   const veil=drawGlobe?1-ease((time-8.7)/1.35):1;
    if(drawGlobe&&veil<1)drawGlobe(time,-.03+.027*focus*sin(time*.59),focus);
    p.setTransform(d,0,0,d,0,0);p.clearRect(0,0,w,h);
    if(veil>0)newYearSky(p,w,h,time,veil);
@@ -58,7 +58,10 @@ const opening=(()=>{
    const fill=p.createLinearGradient(0,yearY-44,0,yearY+42);
    fill.addColorStop(0,'#ffd26b');fill.addColorStop(.42,'#fff4bf');fill.addColorStop(1,'#efa33b');
    p.fillStyle=fill;p.shadowColor='#500900';p.shadowBlur=6*d;
-   for(let i=0;i<4;i++)p.fillText('2027'[i],(i-1.5)*65,yearY);
+   for(let i=0;i<3;i++)p.fillText('202'[i],(i-1.5)*65,yearY);
+   const swap=ease((time-3.65)/1.55);
+   p.globalAlpha=alpha*(1-swap);p.fillText('6',97.5,yearY-35*swap);
+   p.globalAlpha=alpha*swap;p.fillText('7',97.5,yearY+35*(1-swap));p.globalAlpha=alpha;
    p.shadowBlur=0;
    for(let k of [-1,1]){
      const side=k*163;
@@ -78,16 +81,17 @@ const opening=(()=>{
    p.font=(j===0?51:43)+'px STSong,"Songti SC",SimSun,serif';
    p.fillText(lines[j][1],0,b*(wide?.16:.108),785);
    p.restore();
-   if(scene!==j){scene=j;text.textContent='2027，'+lines[j].slice(0,2).join('，')}
+   if(scene!==j){scene=j;text.textContent=(j===0?'2026，':'2027，')+lines[j].slice(0,2).join('，')}
  }
  function render(ms){
    if(!active||document.body.classList.contains('lite'))return;
-   // Hold the first message while the 3D scene loads or the tab is in the background.
+   // The introduction runs independently of the town.
    if(previous&&!document.hidden)elapsed+=min(.5,max(0,ms-previous)*.001);
    previous=ms;
-   if(!loaded&&elapsed>8.7&&elapsed<10.05)elapsed=8.7;
+
    const time=reduced.matches?10.1:elapsed;
-   skip.hidden=waiting||time>=10.05&&loaded;
+   if(time>=10.05&&!loaded){waitOnCard();return}
+   skip.hidden=time>=10.05;
    if(time>=10.05&&loaded&&!leaving){if(reduced.matches){finish();return}leaving=ms}
    const progress=leaving?min(1,max(0,(ms-leaving)/1100)):0;
    if(progress>=1){finish();return}
@@ -98,16 +102,25 @@ const opening=(()=>{
    skip.hidden=false;skip.textContent='跳过动画 ›';waiting=false;active=true;previous=elapsed=0;scene=-1;leaving=0;card.hidden=false;
    document.body.classList.add('opening');cancelAnimationFrame(frame);frame=requestAnimationFrame(render)
  }
+ function waitOnCard(){
+   waiting=true;skip.hidden=true;cancelAnimationFrame(frame);
+   card.hidden=true;
+   if(window.townFailure){showCard27(window.townFailure);return}
+   showCard27('',true)
+ }
  function unlock(renderer){
    loaded=true;drawGlobe=renderer;
-   if(waiting)finish();
+   if(waiting){
+     document.getElementById('card27').hidden=true;
+     document.body.classList.remove('pending27');waiting=false;finish()
+   }
    else if(active&&reduced.matches)render(performance.now())
  }
  function finish(){
    active=false;cancelAnimationFrame(frame);card.hidden=true;document.body.classList.remove('opening');
    document.dispatchEvent(new Event('open-globe'))
  }
- skip.onclick=()=>{if(loaded)finish();else{waiting=true;skip.hidden=true;document.getElementById('slow27').hidden=false}};
+ skip.onclick=()=>loaded?finish():waitOnCard();
  addEventListener('resize',()=>{if(active&&reduced.matches)render(performance.now())});
  titles.onload=()=>{if(active&&reduced.matches)render(performance.now())};
  show();

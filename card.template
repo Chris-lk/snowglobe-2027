@@ -10,6 +10,16 @@
 #card27 .foot{margin:15px 0 0;font-size:13px;color:#efc597}
 #card27 a{padding:4px 8px;font-size:13px;border:0;text-decoration:underline}
 @media(max-height:490px){#card27{flex-wrap:wrap}#card27 .stage{width:51vh}#card27 button{font-size:13px;padding:9px}}
+.pending27 #card27 .foot{display:none}
+.pending27 #card27 .stage{width:min(98vw,calc((100svh - 195px)*.64),565px)}
+#card27 #loadTown{position:static;transform:none;margin:14px 0 0;box-sizing:border-box;flex:none;padding:8px 14px;background:transparent;border:none}
+@media(max-height:500px) and (orientation:landscape){
+ .pending27 #card27 .stage{width:52vh;height:82vh}
+ .pending27 #card27{display:grid;grid-template-columns:40% 60%;grid-template-rows:1fr auto 1fr;justify-items:center}
+ .pending27 #card27 .stage{grid-row:1/4}
+ .pending27 #card27 .verse{align-self:end}
+ .pending27 #card27 #loadTown{align-self:start;width:95%}
+}
 </style>
 <section id="card27" hidden aria-label="瑞雪迎新轻量贺卡">
 <div class="stage"><canvas width="660" height="1031" aria-label="点水晶球放烟花"></canvas></div>
@@ -35,7 +45,10 @@
  function next(){verse.textContent=lines[++i%lines.length]}
  buttons[0].onclick=function(){light(240,330);light(410,400)};
  buttons[1].onclick=next;
- buttons[2].onclick=function(){if(song.paused)play();else song.pause()};
+ buttons[2].onclick=function(){
+   if(document.body.classList.contains('pending27')&&window.musicWanted){document.getElementById('audio').click();return}
+   if(song.paused)play();else song.pause()
+ };
  canvas.onclick=function(e){
    var r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
    if(x>.24&&x<.51&&y>.51&&y<.69)document.getElementById('baa').play().catch(function(){});
@@ -66,9 +79,17 @@
    }
    requestAnimationFrame(frame)
  }
- window.showCard27=function(reason){
+ window.showCard27=function(reason,pending){
+   if(pending){
+     document.body.classList.add('pending27');
+     var progress=document.getElementById('loadTown');
+     pane.appendChild(progress);progress.hidden=false;
+   }else{
+     document.body.className='lite';
+     var bar=document.getElementById('loadTown');if(bar)bar.hidden=true
+   }
    if(!pane.hidden){if(reason)pane.querySelector('span').textContent=reason+' · 轻量贺卡';return}
-   document.body.className='lite';pane.hidden=false;
+   pane.hidden=false;
    var dialog=document.querySelector('dialog[open]');if(dialog)dialog.close();
    if(reason)pane.querySelector('span').textContent=reason+' · 轻量贺卡';
    if(location.protocol==='file:')pane.querySelector('a').href=location.pathname.indexOf('lite.html')>=0?'./index.html':location.href.split('?')[0];
