@@ -14,7 +14,7 @@
 </head>
 <body class="opening">
 <div id="dawn" aria-hidden="true">✦　2027　✦<strong>新年快乐</strong><span>愿新年，胜旧年</span></div>
-<audio id="song" src="song.mp3" loop preload="none"></audio>
+<audio id="song" src="song.mp3" autoplay loop preload="auto"></audio>
 <audio id="baa" src="baa.mp3" preload="none"></audio>
 <section id="opening" aria-label="2027 新年祝福">
 <canvas aria-hidden="true"></canvas>
@@ -43,9 +43,9 @@ window.townProgress=(function(){
 <button id="audio" aria-label="播放音乐" title="音乐"><svg viewBox="0 0 24 24"><path d="M8 17V6L19 3V15M8 9L19 6"/><ellipse cx="5" cy="18" rx="3" ry="2.3"/><ellipse cx="16" cy="16" rx="3" ry="2.3"/><path class="mute" d="M3 3L21 21"/></svg></button>
 <button id="help">玩法</button>
 </nav>
+<script src="music.js?v=lantern11"></script>
 <script src="sky.js?v=lantern10"></script>
 <script src="opening.js?v=lantern10"></script>
-<script src="music.js?v=lantern10"></script>
 <script src="zodiac.js"></script>
 <script>opening.art.src='blessings.webp'</script>
 <!--CARD-->
